@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DosbrosShoes | Layanan Cuci Sepatu Premium &amp; Perawatan Profesional</title>
+    <link rel="icon" type="image/jpg" href="assets/images/dosbros-logo.jpg">
+    <!-- Google Fonts: Plus Jakarta Sans - Modern, Clean & High Readability for All Ages -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+    <link rel="stylesheet" href="css/style.css?v=15.0">
+    <script src="js/script.js?v=15.0" defer></script>
+</head>
+
+<body>
+    <div class="page-transition-overlay" id="pageTransitionOverlay"></div>
+
+    <!-- NAVBAR (Strictly: Beranda, Layanan & Harga, Tentang Kami, Portofolio) -->
+    <nav id="navbar">
+        <div class="nav-container">
+            <a href="#home" class="logo">
+                <img src="assets/images/dosbros-logo.jpg" alt="Dosbros Logo" class="logo-img">
+                <span class="logo-text">DOSBROS<span class="logo-highlight">SHOES</span></span>
+            </a>
+            
+            <div class="nav-links">
+                <!-- Header Menu Mobile -->
+                <div class="mobile-menu-header">
+                    <span>Menu Navigasi</span>
+                    <button class="mobile-menu-close" id="mobileMenuCloseBtn" aria-label="Tutup Menu">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
+                </div>
+                <a href="#home">
+                    <span>Beranda</span>
+                    <svg class="chevron-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </a>
+                <a href="#layanan">
+                    <span>Layanan &amp; Harga</span>
+                    <svg class="chevron-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </a>
+                <a href="#tentang">
+                    <span>Tentang Kami</span>
+                    <svg class="chevron-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </a>
+                <a href="#results">
+                    <span>Portofolio</span>
+                    <svg class="chevron-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </a>
+                <button onclick="openModal('orderModal')" class="btn-cta mobile-cta">Pesan Sekarang</button>
+            </div>
+
+            <!-- Hamburger Button (Mobile) -->
+            <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Buka Menu">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+
+            <!-- Desktop CTA Button -->
+            <button onclick="openModal('orderModal')" class="btn-cta nav-desktop-cta">Pesan Sekarang</button>
+        </div>
+    </nav>
+
+    <!-- HERO SECTION -->
+    <header class="hero" id="home">
+        <div class="hero-content">
+            <div class="hero-text">
+                <div class="hero-badge-container">
+                    <span class="hero-badge">PREMIUM SHOE CARE &amp; MAINTENANCE</span>
+                </div>
+                <h1 id="heroTitle">Bangkitkan Kembali Pesona Sepatumu</h1>
+                <p id="heroDesc">Layanan cuci sepatu premium profesional dengan standar kebersihan tertinggi. Dapatkan rekomendasi treatment otomatis dan pelacakan status realtime.</p>
+
+                <div class="hero-buttons">
+                    <button onclick="openModal('orderModal')" class="btn-cta btn-hero-primary">Cuci Sekarang</button>
+                    <button onclick="openModal('recommendationModal')" class="btn-hero-secondary">
+                        Rekomendasi Treatment
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                    </button>
+                    <button onclick="openModal('trackingModal')" class="btn-hero-secondary btn-hero-outline">
+                        Lacak Pesanan
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    </button>
+                </div>
+
+                <div class="hero-stats">
+                    <div class="stat-item">
+                        <h4>500+</h4>
+                        <p>Shoes Cleaned</p>
+                    </div>
+                    <div class="stat-item">
+                        <h4>4.9/5</h4>
+                        <p>Customer Rating</p>
+                    </div>
+                    <div class="stat-item">
+                        <h4>100%</h4>
+                        <p>Real-Time Tracking</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hero-image" id="heroSlider">
+                <div class="image-slide active" style="background-image: url('assets/images/hero_sneaker.png');"></div>
+                <div class="image-slide" style="background-image: url('assets/images/sepatu1.jpg');"></div>
+                <div class="image-slide" style="background-image: url('assets/images/after_sneaker.png');"></div>
+                <div class="dark-overlay"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- LAYANAN & KATALOG HARGA -->
+    <section class="section" id="layanan">
+        <div class="section-header">
+            <span class="section-subtitle">KATALOG PERAWATAN</span>
+            <h2>Price List &amp; Services</h2>
+            <p>Perawatan profesional untuk setiap jenis sepatu dan tas Anda. <br><strong>Free Pick-up &amp; Delivery Service!</strong></p>
+        </div>
+
+        <!-- Category 1: SEPATU -->
+        <div class="category-header">
+            <h3>SEPATU</h3>
+        </div>
+        <div class="services-grid-compact">
+            <!-- DEEPCLEAN -->
+            <div class="service-card-compact" onclick="selectService('DEEPCLEAN')">
+                <div id="service_img_deepclean" class="card-bg-compact" style="background-image: url('https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&q=80&w=600');"></div>
+                <div class="card-overlay-compact"></div>
+                <div class="card-content-compact">
+                    <span class="card-tag-compact">BEST SELLER</span>
+                    <h4>DEEPCLEAN</h4>
+                    <p>Pembersihan mendalam untuk segala jenis material sepatu favorit Anda.</p>
+                    <div class="card-footer-compact">
+                        <span id="price_deepclean" class="price-compact">Rp 55.000,-</span>
+                        <span class="btn-select-mini">Pilih &rarr;</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- REPAINT -->
+            <div class="service-card-compact" onclick="selectService('REPAINT')">
+                <div id="service_img_repaint" class="card-bg-compact" style="background-image: url('https://images.unsplash.com/photo-1600185365483-26d7a4cc7519?auto=format&fit=crop&q=80&w=600');"></div>
+                <div class="card-overlay-compact"></div>
+                <div class="card-content-compact">
+                    <span class="card-tag-compact">COLOURING</span>
+                    <h4>REPAINT</h4>
+                    <p>Restorasi warna original atau ganti warna sesuai keinginan Anda.</p>
+                    <div class="card-footer-compact">
+                        <span id="price_repaint" class="price-compact">start from Rp 150.000,-</span>
+                        <span class="btn-select-mini">Pilih &rarr;</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- REPAIR -->
+            <div class="service-card-compact" onclick="selectService('REPAIR')">
+                <div id="service_img_repair" class="card-bg-compact" style="background-image: url('https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?auto=format&fit=crop&q=80&w=600');"></div>
+                <div class="card-overlay-compact"></div>
+                <div class="card-content-compact">
+                    <span class="card-tag-compact">RESTORATION</span>
+                    <h4>REPAIR</h4>
+                    <p>Perbaikan sol lepas, jahit, atau ganti aksesoris dengan presisi tinggi.</p>
+                    <div class="card-footer-compact">
+                        <span id="price_repair" class="price-compact">start from Rp 45.000,-</span>
+                        <span class="btn-select-mini">Pilih &rarr;</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Category 2 & 3: PAKET & EXPRESS -->
+        <div class="services-subgrid-compact">
+            <div class="subgrid-card-compact">
+                <div class="category-header">
+                    <h3>PAKET</h3>
+                </div>
+                <div class="service-item-mini" onclick="selectService('PAKET 5 (FREE 1)')">
+                    <div>
+                        <h5>PAKET 5 (FREE 1)</h5>
+                        <small>5 Pairs</small>
+                    </div>
+                    <span id="price_p5" class="price-tag-mini">Rp 300.000,-</span>
+                </div>
+                <div class="service-item-mini" onclick="selectService('PAKET FAMILY')">
+                    <div>
+                        <h5>PAKET FAMILY</h5>
+                        <small>10 Pairs</small>
+                    </div>
+                    <span id="price_p10" class="price-tag-mini">Rp 500.000,-</span>
+                </div>
+            </div>
+
+            <div class="subgrid-card-compact">
+                <div class="category-header">
+                    <h3>EXPRESS</h3>
+                </div>
+                <div class="service-item-mini" onclick="selectService('SAMEDAY')">
+                    <div>
+                        <h5>SAMEDAY</h5>
+                        <small>Pengerjaan kilat &lt; 12 jam</small>
+                    </div>
+                    <span id="price_sameday" class="price-tag-mini">Rp 85.000,-</span>
+                </div>
+                <div class="service-item-mini" onclick="selectService('NEXTDAY')">
+                    <div>
+                        <h5>NEXTDAY</h5>
+                        <small>Selesai dalam 24 jam</small>
+                    </div>
+                    <span id="price_nextday" class="price-tag-mini">Rp 65.000,-</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Category 4: ITEM LAINNYA -->
+        <div class="category-header">
+            <h3>ITEM LAINNYA (DEEPCLEAN)</h3>
+        </div>
+        <div class="services-grid-4col-compact">
+            <div class="service-item-mini" onclick="selectService('Kids / Flat Shoes / Heels')">
+                <div>
+                    <h5>Kids / Flat Shoes / Heels</h5>
+                    <small>Perawatan DEEPCLEAN</small>
+                </div>
+                <span id="price_kids" class="price-tag-mini">Rp 45.000,-</span>
+            </div>
+            <div class="service-item-mini" onclick="selectService('RANSEL')">
+                <div>
+                    <h5>RANSEL</h5>
+                    <small>Perawatan DEEPCLEAN</small>
+                </div>
+                <span id="price_ransel" class="price-tag-mini">Rp 50.000,-</span>
+            </div>
+            <div class="service-item-mini" onclick="selectService('TAS GUNUNG / CARRIER')">
+                <div>
+                    <h5>TAS GUNUNG / CARRIER</h5>
+                    <small>Perawatan DEEPCLEAN</small>
+                </div>
+                <span id="price_carrier" class="price-tag-mini">start from Rp 65.000,-</span>
+            </div>
+            <div class="service-item-mini" onclick="selectService('TAS WANITA')">
+                <div>
+                    <h5>TAS WANITA</h5>
+                    <small>Perawatan DEEPCLEAN</small>
+                </div>
+                <span id="price_leather" class="price-tag-mini">start from Rp 70.000,-</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- TENTANG KAMI SECTION -->
+    <section id="tentang" class="section section-about">
+        <div class="section-container">
+            <div class="about-image">
+                <img id="about_img" loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1595341888016-a392ef81b7de?auto=format&fit=crop&q=80&w=800" alt="Dosbros Workshop">
+                <div class="est-badge">Est. 2026</div>
+            </div>
+            <div class="about-text">
+                <div class="about-tag">
+                    <div class="tag-line"></div>
+                    <span>Siapa Kami</span>
+                </div>
+                <h2 class="about-title">Tentang DosbrosShoes</h2>
+                <p class="about-description">
+                    DosbrosShoes hadir sebagai solusi bagi para pecinta sepatu yang menginginkan perawatan ekstra tanpa harus repot. Kami memahami bahwa setiap pasang sepatu memiliki nilai emosional, itulah mengapa kami memberikan perlakuan terbaik untuk setiap detail materialnya.
+                </p>
+
+                <div class="about-grid">
+                    <div class="about-card">
+                        <h4>Visi Kami</h4>
+                        <p>Menjadi pionir layanan cuci sepatu paling terpercaya di Indonesia dengan standar kualitas internasional &amp; teknologi pelacakan transparan.</p>
+                    </div>
+                    <div class="about-card">
+                        <h4>Misi Kami</h4>
+                        <p>Mengedukasi pentingnya perawatan sepatu dengan menggunakan teknologi modern, bahan ramah lingkungan, dan reminder perawatan prediktif.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- HASIL KERJA (PORTOFOLIO BEFORE / AFTER) -->
+    <section id="results" class="section section-results">
+        <div class="section-header">
+            <span class="section-subtitle">PORTOFOLIO RESTORASI</span>
+            <h2>Hasil Kerja &amp; Transformasi Sepatu</h2>
+            <p>Lihat hasil pembersihan dan restorasi nyata sebelum dan sesudah perawatan oleh tim profesional kami.</p>
+        </div>
+
+        <div class="portfolio-grid">
+            <!-- Card 1 -->
+            <div class="portfolio-card">
+                <div class="portfolio-header">
+                    <span class="portfolio-tag">TREATMENT DEEPCLEAN</span>
+                    <h4>Deepclean Standard</h4>
+                </div>
+                <div class="split-image-container">
+                    <div class="split-side side-before">
+                        <img id="ba-before-1" loading="lazy" decoding="async" src="assets/images/before_sneaker.png" alt="Sebelum">
+                        <span class="split-badge badge-before">SEBELUM</span>
+                    </div>
+                    <div class="split-side side-after">
+                        <img id="ba-after-1" loading="lazy" decoding="async" src="assets/images/after_sneaker.png" alt="Sesudah">
+                        <span class="split-badge badge-after">SESUDAH</span>
+                    </div>
+                </div>
+                <p id="testimony-quote-1" class="quote-text">"Lumpur membandel hilang total, sepatu putih saya kembali seperti baru!"</p>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="portfolio-card">
+                <div class="portfolio-header">
+                    <span class="portfolio-tag">REPAIR &amp; GLUE SOLE</span>
+                    <h4>Repair Sol Mangap</h4>
+                </div>
+                <div class="split-image-container">
+                    <div class="split-side side-before">
+                        <img id="ba-before-2" loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1515347648392-7f412c324afb?auto=format&fit=crop&q=80&w=600" alt="Sebelum">
+                        <span class="split-badge badge-before">SEBELUM</span>
+                    </div>
+                    <div class="split-side side-after">
+                        <img id="ba-after-2" loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&q=80&w=600" alt="Sesudah">
+                        <span class="split-badge badge-after">SESUDAH</span>
+                    </div>
+                </div>
+                <p id="testimony-quote-2" class="quote-text">"Sol sepatu yang mangap berhasil dilem rapi, kuat banget hasilnya."</p>
+            </div>
+
+            <!-- Card 3 -->
+            <div class="portfolio-card">
+                <div class="portfolio-header">
+                    <span class="portfolio-tag">REPAINT COLOURING</span>
+                    <h4>Repaint Warna Original</h4>
+                </div>
+                <div class="split-image-container">
+                    <div class="split-side side-before">
+                        <img id="ba-before-3" loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1460353581641-37baddab0fa2?auto=format&fit=crop&q=80&w=600" alt="Sebelum">
+                        <span class="split-badge badge-before">SEBELUM</span>
+                    </div>
+                    <div class="split-side side-after">
+                        <img id="ba-after-3" loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1560769629-975ec94e6a86?auto=format&fit=crop&q=80&w=600" alt="Sesudah">
+                        <span class="split-badge badge-after">SESUDAH</span>
+                    </div>
+                </div>
+                <p id="testimony-quote-3" class="quote-text">"Warnanya yang pudar kembali segar dan merata sempurna."</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ULASAN PELANGGAN (MARQUEE BERJALAN KE KIRI) -->
+    <section class="section section-reviews-centered">
+        <div class="section-header">
+            <span class="section-subtitle">TESTIMONI PELANGGAN</span>
+            <h2>Apa Kata Pelanggan Kami</h2>
+            <p>Pengalaman jujur dari para pelanggan yang telah mempercayakan perawatan sepatunya di DosbrosShoes.</p>
+        </div>
+
+        <div class="reviews-marquee-wrapper">
+            <div class="reviews-marquee">
+                <div class="reviews-marquee-content" id="reviewsMarqueeContent">
+                    <!-- Review 1 -->
+                    <div class="review-card-static">
+                        <div class="stars-row">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                        </div>
+                        <p id="testi_text_1" class="review-body">"Hasil cuci sangat memuaskan, noda di bagian sol benar-benar hilang. Pengiriman juga tepat waktu."</p>
+                        <div class="reviewer-info">
+                            <div id="testi_initial_1" class="reviewer-avatar">RP</div>
+                            <div>
+                                <h4 id="testi_name_1">Reza Pratama</h4>
+                                <span>Pelanggan Terverifikasi</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Review 2 -->
+                    <div class="review-card-static">
+                        <div class="stars-row">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                        </div>
+                        <p id="testi_text_2" class="review-body">"Sangat terbantu dengan layanan antar jemputnya. Respon admin cepat dan ramah."</p>
+                        <div class="reviewer-info">
+                            <div id="testi_initial_2" class="reviewer-avatar">SP</div>
+                            <div>
+                                <h4 id="testi_name_2">Santi Putri</h4>
+                                <span>Pelanggan Terverifikasi</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Review 3 -->
+                    <div class="review-card-static">
+                        <div class="stars-row">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                        </div>
+                        <p id="testi_text_3" class="review-body">"Cat sepatunya rapi, pengerjaannya juga cukup cepat. Mantap untuk restorasi warna."</p>
+                        <div class="reviewer-info">
+                            <div id="testi_initial_3" class="reviewer-avatar">DK</div>
+                            <div>
+                                <h4 id="testi_name_3">Dodi Kurniawan</h4>
+                                <span>Pelanggan Terverifikasi</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Review 4 -->
+                    <div class="review-card-static">
+                        <div class="stars-row">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                        </div>
+                        <p class="review-body">"Pelayanan ramah, sepatu diserahkan tepat waktu. Rekomendasi cuci sepatu terbaik di Jabodetabek."</p>
+                        <div class="reviewer-info">
+                            <div class="reviewer-avatar">AN</div>
+                            <div>
+                                <h4>Aditya Nugraha</h4>
+                                <span>Pelanggan Terverifikasi</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Review 5 -->
+                    <div class="review-card-static">
+                        <div class="stars-row">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                        </div>
+                        <p class="review-body">"Bisa lacak pesanan via website secara live, jadi tenang pantau posisi sepatu saya."</p>
+                        <div class="reviewer-info">
+                            <div class="reviewer-avatar">MS</div>
+                            <div>
+                                <h4>Maya Safitri</h4>
+                                <span>Pelanggan Terverifikasi</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Write Review Button -->
+        <div class="review-action-container">
+            <button id="openReviewBtn" class="btn-write-review">
+                Tulis Ulasan Anda
+            </button>
+        </div>
+
+        <!-- Form Ulasan Container -->
+        <div id="reviewFormContainer" class="review-form-wrapper">
+            <div class="review-form-card">
+                <div class="review-form-header">
+                    <h3>Bagikan Pengalaman Anda</h3>
+                    <p>Ulasan Anda membantu pelanggan lain mendapatkan informasi layanan terbaik.</p>
+                </div>
+
+                <form id="customerReviewForm">
+                    <div class="form-group-review">
+                        <label for="rev_name">Nama Anda</label>
+                        <input type="text" id="rev_name" placeholder="Masukkan nama Anda" maxlength="50" required>
+                    </div>
+                    <div class="form-group-review">
+                        <label for="rev_text">Ulasan Pengalaman</label>
+                        <textarea id="rev_text" rows="4" placeholder="Ceritakan pengalaman Anda menggunakan layanan DosbrosShoes..." maxlength="300" required></textarea>
+                    </div>
+                    <div class="review-btn-row">
+                        <button type="submit" id="reviewSubmitBtn" class="btn-cta btn-submit-review">Kirim Ulasan</button>
+                        <button type="button" id="closeReviewBtn" class="btn-cancel-review">Batal</button>
+                    </div>
+                </form>
+
+                <div id="reviewSuccess" class="review-success-box">
+                    <div class="success-icon-circle">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                    <h4>Ulasan Terkirim</h4>
+                    <p>Terima kasih atas ulasan Anda. Ulasan akan ditampilkan setelah diverifikasi oleh tim kami.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION FITUR UTAMA -->
+    <section class="section" id="recommendation-wizard">
+        <div class="section-header">
+            <span class="section-subtitle">FITUR PINTAR</span>
+            <h2>Sistem Layanan Cerdas</h2>
+            <p>Fitur otomatisasi untuk memudahkan rekomendasi treatment &amp; pelacakan status secara real-time.</p>
+        </div>
+
+        <div class="feature-banner-grid">
+            <div class="feature-banner-card" onclick="openModal('recommendationModal')">
+                <div class="feature-banner-badge">REKOMENDASI</div>
+                <div>
+                    <h4>Smart Treatment Recommendation</h4>
+                    <p>Rekomendasi otomatis jenis perawatan sepatu berdasarkan bahan material &amp; tingkat noda.</p>
+                    <span class="banner-action-link">Buka Kalkulator Rekomendasi &rarr;</span>
+                </div>
+            </div>
+
+            <div class="feature-banner-card" onclick="openModal('trackingModal')">
+                <div class="feature-banner-badge">TRACKING</div>
+                <div>
+                    <h4>Real-Time Order Tracking &amp; Ongkir</h4>
+                    <p>Lacak status pengerjaan sepatu live via token/QR serta cek estimasi ongkir RajaOngkir.</p>
+                    <span class="banner-action-link">Lacak Pesanan / Cek Ongkir &rarr;</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- RIWAYAT PESANAN PELANGGAN (Tampil otomatis jika pelanggan memiliki riwayat pesanan) -->
+    <section class="section" id="riwayatSection" style="display:none;padding-top:32px;padding-bottom:32px;">
+        <div style="background:#ffffff;border:1px solid var(--border-color);border-radius:16px;padding:24px;box-shadow:var(--shadow-sm);">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border-color);">
+                <div>
+                    <h3 style="font-size:1.15rem;font-weight:700;color:var(--text-main);margin:0;">Riwayat Pemesanan Anda</h3>
+                    <p style="font-size:0.84rem;color:var(--text-muted);margin:4px 0 0;">Pantau kembali pesanan yang telah Anda kirim dan cek progres pengerjaannya.</p>
+                </div>
+                <button type="button" onclick="renderOrderHistory(true)" style="background:#f8fafc;border:1px solid #cbd5e1;color:#334155;padding:7px 14px;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;">Perbarui Status</button>
+            </div>
+            <div id="orderHistorySectionList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;"></div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="footer-container">
+            
+            <!-- Top Branding Section -->
+            <div class="footer-branding">
+                <a href="#" class="footer-logo">
+                    <img src="assets/images/dosbros-logo.jpg" alt="Dosbros Logo">
+                    <span>DOSBROS<span>SHOES</span></span>
+                </a>
+                
+                <div class="footer-contact-info">
+                    <p><strong>Alamat Workshop:</strong> <span id="footerAddress">Gedung Dosbros, Lantai 1, Tangerang Selatan, Banten</span></p>
+                    <p><strong>Email Kontak:</strong> hello@dosbros.id</p>
+                </div>
+            </div>
+
+            <hr class="footer-divider">
+
+            <!-- Columns Section -->
+            <div class="footer-grid">
+                
+                <!-- Column 1: Perusahaan -->
+                <div class="footer-col">
+                    <h4>Perusahaan</h4>
+                    <ul>
+                        <li><a href="#home">Beranda</a></li>
+                        <li><a href="#tentang">Tentang Kami</a></li>
+                        <li><a href="#results">Portofolio Restorasi</a></li>
+                    </ul>
+                </div>
+
+                <!-- Column 2: Layanan -->
+                <div class="footer-col">
+                    <h4>Layanan Utama</h4>
+                    <ul>
+                        <li><a href="#layanan" onclick="selectService('DEEPCLEAN')">DEEPCLEAN</a></li>
+                        <li><a href="#layanan" onclick="selectService('REPAIR')">REPAIR</a></li>
+                        <li><a href="#layanan" onclick="selectService('REPAINT')">REPAINT</a></li>
+                        <li><a href="#layanan" onclick="selectService('SAMEDAY')">SAMEDAY</a></li>
+                        <li><a href="#layanan" onclick="selectService('PAKET 5 (FREE 1)')">PAKET 5 (FREE 1)</a></li>
+                    </ul>
+                </div>
+
+                <!-- Column 3: Fitur Unggulan Pop-up -->
+                <div class="footer-col">
+                    <h4>Fitur Sistem</h4>
+                    <ul>
+                        <li><a href="javascript:void(0)" onclick="openModal('recommendationModal')">Smart Treatment Recommendation</a></li>
+                        <li><a href="javascript:void(0)" onclick="openModal('trackingModal')">Real-Time Order Tracking</a></li>
+                        <li><a href="javascript:void(0)" onclick="openModal('trackingModal')">Estimasi Ongkir RajaOngkir</a></li>
+                        <li><a href="admin.html" target="_blank">Dashboard CMS Admin</a></li>
+                    </ul>
+                </div>
+
+                <!-- Column 4: Jam Operasional -->
+                <div class="footer-col">
+                    <h4>Jam Operasional</h4>
+                    <p class="op-hours"><strong>Senin - Minggu</strong><br>09:00 - 21:00 WIB</p>
+                    <p class="op-note">Menerima antar-jemput gratis area Tangerang &amp; Jabodetabek.</p>
+                </div>
+
+            </div>
+
+            <hr class="footer-divider">
+
+            <!-- Bottom Copyright & Social Media Bar -->
+            <div class="footer-bottom">
+                <p>&copy; 2026 DosbrosShoes. All Rights Reserved.</p>
+                
+                <div class="footer-socials">
+                    <a href="#" id="footerWA" title="WhatsApp" aria-label="WhatsApp">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                    </a>
+                    <a href="https://www.instagram.com/dosbrosshoes/" target="_blank" title="Instagram" aria-label="Instagram">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+                    </a>
+                    <a href="mailto:hello@dosbros.id" id="footerEmailLink" title="Email" aria-label="Email">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                    </a>
+                </div>
+            </div>
+            
+        </div>
+        <div id="footerEmail" style="display:none;">hello@dosbros.id</div>
+    </footer>
+
+    <!-- ── POP-UP MODAL 1: FORMULIR PEMESANAN (`#orderModal`) ── -->
+    <div id="orderModal" class="custom-modal-backdrop">
+        <div class="custom-modal-content gform-modal">
+            <!-- Google Form style decorative top bar -->
+            <div class="gform-top-accent"></div>
+            <button class="modal-close-btn" onclick="closeModal('orderModal')" aria-label="Tutup">&times;</button>
+            
+            <div class="gform-header-card">
+                <h2>Formulir Pemesanan Layanan</h2>
+                <p>Silakan isi data di bawah ini untuk pemesanan jasa cuci sepatu DosbrosShoes.</p>
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #f1f5f9;">
+                    <span class="gform-required-notice" style="padding:0;border:none;"><span class="required-star">*</span> Wajib diisi</span>
+                    <span id="draftSaveIndicator" style="font-size:0.74rem;color:#059669;font-weight:600;"></span>
+                </div>
+            </div>
+
+            <form id="orderForm" novalidate>
+                <!-- 1. Nama Lengkap -->
+                <div class="gform-card" id="cardName">
+                    <label for="name" class="gform-label">Nama Lengkap <span class="required-star">*</span></label>
+                    <input type="text" id="name" class="gform-input" placeholder="Contoh: Budi Santoso" maxlength="60" required>
+                </div>
+
+                <!-- 2. Email Aktif -->
+                <div class="gform-card" id="cardEmail">
+                    <label for="email" class="gform-label">Email Aktif <span class="required-star">*</span></label>
+                    <span class="gform-hint">Untuk rekam jejak transaksi &amp; informasi pesanan Anda</span>
+                    <input type="email" id="email" class="gform-input" placeholder="Contoh: budi.santoso@gmail.com" maxlength="80" required>
+                </div>
+
+                <!-- 3. Nomor WhatsApp Aktif -->
+                <div class="gform-card" id="cardPhone">
+                    <label for="phone" class="gform-label">Nomor WhatsApp Aktif <span class="required-star">*</span></label>
+                    <span class="gform-hint">Wajib nomor seluler Indonesia yang aktif di WhatsApp (10–13 digit)</span>
+                    <input type="tel" id="phone" class="gform-input" placeholder="Contoh: 081234567890" maxlength="13" required>
+                    <div id="phoneVerifyStatus" style="margin-top:6px;font-size:0.76rem;font-weight:600;display:none;"></div>
+                </div>
+
+                <!-- 4. Pilihan Layanan (Tepat 11 Layanan Sama Persis dengan Price List Gambar) -->
+                <div class="gform-card" id="cardService">
+                    <label for="service" class="gform-label">Pilih Paket Layanan <span class="required-star">*</span></label>
+                    <select id="service" class="gform-select" required>
+                        <option value="" disabled selected>-- Pilih Paket Layanan --</option>
+                        <optgroup label="SEPATU">
+                            <option value="DEEPCLEAN">DEEPCLEAN — Rp 55.000,-</option>
+                            <option value="REPAINT">REPAINT — start from Rp 150.000,-</option>
+                            <option value="REPAIR">REPAIR — start from Rp 45.000,-</option>
+                        </optgroup>
+                        <optgroup label="PAKET">
+                            <option value="PAKET 5 (FREE 1)">PAKET 5 (FREE 1) (5 Pairs) — Rp 300.000,-</option>
+                            <option value="PAKET FAMILY">PAKET FAMILY (10 Pairs) — Rp 500.000,-</option>
+                        </optgroup>
+                        <optgroup label="EXPRESS">
+                            <option value="SAMEDAY">SAMEDAY — Rp 85.000,-</option>
+                            <option value="NEXTDAY">NEXTDAY — Rp 65.000,-</option>
+                        </optgroup>
+                        <optgroup label="ITEM LAINNYA (DEEPCLEAN)">
+                            <option value="Kids / Flat Shoes / Heels">Kids / Flat Shoes / Heels — Rp 45.000,-</option>
+                            <option value="RANSEL">RANSEL — Rp 50.000,-</option>
+                            <option value="TAS GUNUNG / CARRIER">TAS GUNUNG / CARRIER — start from Rp 65.000,-</option>
+                            <option value="TAS WANITA">TAS WANITA — start from Rp 70.000,-</option>
+                        </optgroup>
+                    </select>
+                </div>
+
+                <!-- 5. Bahan Material Sepatu -->
+                <div class="gform-card" id="cardBahan">
+                    <label for="bahanSepatu" class="gform-label">Bahan Material Sepatu <span class="required-star">*</span></label>
+                    <span class="gform-hint">Diperlukan untuk formula pembersihan yang tepat &amp; pengingat perawatan berkala</span>
+                    <select id="bahanSepatu" class="gform-select">
+                        <option value="Canvas">Canvas (Kain) — Nike, Converse, Vans</option>
+                        <option value="Leather">Leather (Kulit) — Formal, Boots, Oxford</option>
+                        <option value="Suede">Suede / Nubuck — Ultra Boost, Timberland</option>
+                        <option value="Mesh">Mesh (Rajut) — Running Shoes, Adidas</option>
+                    </select>
+                </div>
+
+                <!-- 6. Alamat Penjemputan (Gojek-style: Live Maps + Pin + Manual Detail) -->
+                <div class="gform-card" id="cardAddress">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; flex-wrap:wrap; gap:8px;">
+                        <label for="addressArea" class="gform-label" style="margin:0;">Titik Lokasi &amp; Alamat Penjemputan <span class="required-star">*</span></label>
+                        <button type="button" id="btnDetectLocation" onclick="deteksiLokasiSaya()" class="btn-detect-gps">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                            <span>Deteksi Lokasi Sekarang</span>
+                        </button>
+                    </div>
+                    <span class="gform-hint">Klik "Deteksi Lokasi Sekarang" atau geser pin di peta seperti Gojek, lalu lengkapi detail patokan rumah Anda.</span>
+
+                    <!-- Peta Interaktif -->
+                    <div id="pickupMap" style="width:100%;height:190px;border-radius:10px;border:1.5px solid #cbd5e1;margin-bottom:10px;background:#f1f5f9;z-index:1;"></div>
+                    <div id="gpsStatusNotice" class="gps-notice-box" style="display:none;margin-bottom:10px;"></div>
+
+                    <!-- Kolom 1: Titik Maps / Jalan / Wilayah -->
+                    <label for="addressArea" style="display:block;font-size:0.78rem;font-weight:700;color:#334155;margin-bottom:4px;">1. Titik Lokasi Maps / Nama Jalan &amp; Wilayah <span class="required-star">*</span></label>
+                    <input type="text" id="addressArea" class="gform-input" placeholder="Otomatis terisi dari GPS/Pin Peta atau ketik jalan &amp; kecamatan" maxlength="140" required>
+
+                    <!-- Kolom 2: Detail Alamat & Patokan Manual -->
+                    <label for="addressDetail" style="display:block;font-size:0.78rem;font-weight:700;color:#334155;margin:10px 0 4px;">2. Detail Alamat Lengkap &amp; Patokan (Manual) <span class="required-star">*</span></label>
+                    <input type="text" id="addressDetail" class="gform-input" placeholder="Contoh: No. 12 RT 03/RW 05, Pagar hitam samping Alfamart" maxlength="150" required>
+
+                    <input type="hidden" id="latInput">
+                    <input type="hidden" id="lngInput">
+                    <input type="hidden" id="mapsLinkInput">
+                </div>
+
+                <div class="gform-actions">
+                    <button type="submit" id="submitBtn" class="gform-btn-submit">
+                        Konfirmasi Pesanan
+                    </button>
+                </div>
+
+                <div id="orderErrorBox" class="order-feedback-error" style="margin:12px 16px 0;"></div>
+                <div id="orderSuccessBox" class="order-feedback-success" style="margin:12px 16px 0;"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ── POP-UP MODAL 2: SMART RECOMMENDATION WIZARD (`#recommendationModal`) ── -->
+    <div id="recommendationModal" class="custom-modal-backdrop">
+        <div class="custom-modal-content">
+            <button class="modal-close-btn" onclick="closeModal('recommendationModal')" aria-label="Tutup">&times;</button>
+            <div class="tool-header">
+                <span class="tool-badge">SISTEM REKOMENDASI</span>
+                <h2>Smart Treatment Recommendation</h2>
+                <p>Kalkulasi otomatis treatment terbaik berdasarkan bahan &amp; tingkat noda sepatu Anda.</p>
+            </div>
+
+            <div class="wizard-grid-popup">
+                <div class="wizard-field" style="margin-bottom:14px;">
+                    <label for="recBahan">Bahan Material Sepatu</label>
+                    <select id="recBahan">
+                        <option value="Canvas">Canvas / Kain (Nike, Converse, Vans)</option>
+                        <option value="Suede">Suede / Beludru (Bahan Sensitif)</option>
+                        <option value="Leather">Leather / Kulit (Kulit Formal/Boots)</option>
+                        <option value="Mesh">Mesh / Knit (Rajut &amp; Running)</option>
+                    </select>
+                </div>
+                <div class="wizard-field" style="margin-bottom:18px;">
+                    <label for="recNoda">Kondisi &amp; Kategori Noda</label>
+                    <select id="recNoda">
+                        <option value="Ringan">Noda Debu / Perawatan Rutin Ringan</option>
+                        <option value="Bandel">Noda Lumpur / Kotoran Membandel</option>
+                        <option value="Yellowing">Noda Kuning Oksidasi Sol (Yellowing)</option>
+                    </select>
+                </div>
+                <button onclick="hitungRekomendasiTreatment()" class="btn-cta" style="width:100%; padding:14px;">
+                    Hitung Rekomendasi Sekarang
+                </button>
+            </div>
+
+            <div id="recommendationResult" class="recommendation-result-box"></div>
+        </div>
+    </div>
+
+    <!-- ── POP-UP MODAL 3: TRACKING & ONGKIR (`#trackingModal`) ── -->
+    <div id="trackingModal" class="custom-modal-backdrop">
+        <div class="custom-modal-content" style="max-width:680px;">
+            <button class="modal-close-btn" onclick="closeModal('trackingModal')" aria-label="Tutup">&times;</button>
+
+            <!-- Tabs Pop-up -->
+            <div class="modal-tab-header">
+                <button class="modal-tab-btn active" onclick="switchModalTab('tabTracking')">Pelacakan Pesanan</button>
+                <button class="modal-tab-btn" onclick="switchModalTab('tabRiwayat')">Riwayat Pesanan Saya</button>
+                <button class="modal-tab-btn" onclick="switchModalTab('tabOngkir')">Estimasi Ongkir</button>
+            </div>
+
+            <!-- Tab 1: Live Tracking -->
+            <div id="tabTracking" class="modal-tab-pane active">
+                <div class="tool-desc" style="margin-bottom:16px;">
+                    Masukkan ID Pesanan atau Kode Pelacakan Anda untuk memantau status pengerjaan sepatu dan jadwal perawatan berkala.
+                </div>
+                <div class="tool-form-group">
+                    <label for="trackingTokenInput">ID Pesanan atau Kode Pelacakan</label>
+                    <input type="text" id="trackingTokenInput" placeholder="Contoh: TRK-ord-1718000000">
+                </div>
+                <button onclick="lacakStatusQR()" class="btn-cta btn-tool-action">
+                    Lacak Status Pengerjaan
+                </button>
+                <div id="trackingResultModal" class="tool-result-area"></div>
+            </div>
+
+            <!-- Tab 2: Riwayat Pesanan Pelanggan -->
+            <div id="tabRiwayat" class="modal-tab-pane" style="display:none;">
+                <div class="tool-desc" style="margin-bottom:14px;">
+                    Daftar pesanan yang pernah Anda buat dari perangkat ini beserta status pengerjaan terkini.
+                </div>
+                <div id="orderHistoryModalList" style="display:flex;flex-direction:column;gap:10px;max-height:360px;overflow-y:auto;"></div>
+            </div>
+
+            <!-- Tab 3: Cek Ongkir -->
+            <div id="tabOngkir" class="modal-tab-pane" style="display:none;">
+                <div class="tool-desc" style="margin-bottom:16px;">
+                    Kalkulasi otomatis estimasi ongkos kirim ekspedisi untuk penjemputan dan pengantaran sepatu.
+                </div>
+                <div class="tool-form-group" style="position:relative;">
+                    <label for="ongkirSearchInput">Cari Kota Penjemputan atau Tujuan</label>
+                    <div class="search-input-wrapper">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" class="search-input-icon"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input type="text" id="ongkirSearchInput" placeholder="Ketik nama kota (contoh: Jakarta, Tangsel, Bekasi, Depok)..." autocomplete="off">
+                    </div>
+                    <!-- Dropdown Rekomendasi Kota (TIX ID Style) -->
+                    <div id="citySuggestionsList" class="city-suggestions-dropdown" style="display:none;"></div>
+                </div>
+                <div class="tool-form-group">
+                    <label for="ongkirKurir">Pilihan Kurir atau Ekspedisi</label>
+                    <select id="ongkirKurir">
+                        <option value="paxel">Paxel Sameday (Rekomendasi Area Luar)</option>
+                        <option value="jne">JNE Express</option>
+                        <option value="pos">POS Indonesia</option>
+                        <option value="tiki">TIKI Express</option>
+                    </select>
+                </div>
+                <button onclick="hitungOngkirRajaOngkir()" class="btn-cta btn-tool-action btn-secondary-tool">
+                    Kalkulasi Ongkos Kirim
+                </button>
+                <div id="ongkirResult" class="tool-result-area"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUCCESS OVERLAY -->
+    <div id="successOverlay" class="success-overlay-backdrop">
+        <div class="success-overlay-box">
+            <div class="success-overlay-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </div>
+            <h2 id="successOverlayTitle">Pesanan Berhasil Dikonfirmasi</h2>
+            <p id="successOverlayMsg">Terima kasih. Pesanan Anda telah tercatat di sistem kami dan tim DosbrosShoes akan segera menghubungi Anda melalui WhatsApp.</p>
+            <div id="successOverlayCountdown" style="font-size:0.78rem;color:#64748b;margin-top:12px;">Kembali ke halaman dalam 7 detik...</div>
+            <button type="button" id="btnCloseSuccessOverlay" onclick="tutupPopupSukses()" style="margin-top:14px;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;padding:8px 18px;border-radius:8px;font-size:0.82rem;font-weight:600;cursor:pointer;">Tutup Sekarang</button>
+        </div>
+    </div>
+
+    <!-- CHAT POPUP -->
+    <div class="chat-widget" id="chatWidget">
+        <button class="chat-toggle-btn" id="chatToggleBtn" aria-label="Buka Konsultasi">
+            <span class="chat-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            </span>
+            <span class="close-icon" style="display: none;">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </span>
+            <span class="chat-badge" id="chatBadge"></span>
+        </button>
+
+        <div class="chat-box" id="chatBox">
+            <div class="chat-box-header">
+                <div class="chat-header-info">
+                    <div class="chat-avatar-container">
+                        <div class="chat-header-avatar">DB</div>
+                        <span class="status-dot"></span>
+                    </div>
+                    <div class="chat-header-text">
+                        <h4>Dosbros Support</h4>
+                        <p><span class="online-indicator"></span> Online</p>
+                    </div>
+                </div>
+                <button class="chat-box-close" id="chatBoxCloseBtn" aria-label="Tutup Chat">&times;</button>
+            </div>
+            <div class="chat-box-body">
+                <div class="chat-timestamp">HARI INI</div>
+                <div class="chat-bubble-row">
+                    <div class="chat-body-avatar">DB</div>
+                    <div class="chat-bubble-content">
+                        <p>Halo Sahabat Dosbros!</p>
+                        <p>Bingung memilih perawatan yang tepat untuk sepatu kesayanganmu? Yuk, konsultasikan gratis dengan tim kami!</p>
+                    </div>
+                </div>
+                <div class="chat-response-time">Biasanya membalas dalam 5 menit</div>
+            </div>
+            <div class="chat-box-footer">
+                <p class="chat-footer-prompt">Pilih tim yang ingin dihubungi:</p>
+                <div class="chat-options">
+                    <a href="https://wa.me/6287809078359?text=Halo%20Admin%20Dosbros%2C%20saya%20ingin%20berkonsultasi%20tentang%20perawatan%20sepatu." target="_blank" class="chat-btn">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                        <span>Konsultasi Perawatan</span>
+                    </a>
+                    <a href="https://wa.me/6287809078359?text=Halo%20Admin%20Dosbros%2C%20saya%20ingin%20menanyakan%20status%20cuci%20sepatu%20saya." target="_blank" class="chat-btn">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                        <span>Tanya Status Sepatu</span>
+                    </a>
+                </div>
+                <p class="chat-redirect-info">Diarahkan ke WhatsApp</p>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

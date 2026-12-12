@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DosbrosAdmin | Management Dashboard</title>
+    <link rel="icon" type="image/jpg" href="assets/images/dosbros-logo.jpg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+    <!-- ── LOGIN SCREEN ─────────────────────────────────────────────────── -->
+    <div id="loginScreen" class="login-container">
+        <div class="login-card-dark">
+            <div class="brand-icon-wrapper">
+                <img src="assets/images/dosbros-logo.jpg" alt="Dosbros Logo" class="brand-img-login">
+            </div>
+            <div class="login-header-text">
+                <h1>Dosbros-Admin</h1>
+                <p>Sistem Manajemen Cuci Sepatu</p>
+            </div>
+            <form id="loginForm">
+                <div class="input-group-premium">
+                    <span class="input-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    </span>
+                    <input type="text" id="username" placeholder="Username" maxlength="30" required autocomplete="username">
+                </div>
+                <div class="input-group-premium">
+                    <span class="input-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                    </span>
+                    <input type="password" id="password" placeholder="Password" maxlength="32" required autocomplete="current-password">
+                    <span id="togglePassword" class="eye-icon">
+                        <svg id="eyeOpen" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                        <svg id="eyeClosed" style="display:none;" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                    </span>
+                </div>
+                <div id="errorMsg" class="error-msg-alt"></div>
+                <button type="submit" id="loginBtn" class="btn-login-gradient">Login Masuk</button>
+                <p class="copyright-text">&copy; 2026 DosbrosShoes &mdash; All rights reserved.</p>
+            </form>
+        </div>
+    </div>
+
+    <!-- ── DASHBOARD SCREEN ─────────────────────────────────────────────── -->
+    <div id="dashboardScreen" class="dashboard-container" style="display:none;">
+
+        <!-- SIDEBAR -->
+        <nav class="sidebar">
+            <div class="logo">Dosbros<span>Admin</span></div>
+            <div class="sidebar-user">
+                <div class="avatar" id="sidebarAvatar">A</div>
+                <div class="info">
+                    <p class="name" id="sidebarName">Administrator</p>
+                    <p class="status"><span style="display:inline-block;width:8px;height:8px;background:#10b981;border-radius:50%;margin-right:5px;vertical-align:middle;"></span>Online</p>
+                </div>
+            </div>
+            <ul class="nav-menu">
+                <li class="active" id="navOrders" onclick="switchTab('orders')">
+                    <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg></span>
+                    Dashboard Pesanan
+                </li>
+                <li id="navLayanan" onclick="switchTab('layanan')">
+                    <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></span>
+                    Katalog Layanan
+                </li>
+                <li id="navContent" onclick="switchTab('content')">
+                    <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></span>
+                    Konten Website
+                </li>
+                <li id="navRekomendasi" onclick="switchTab('rekomendasi')">
+                    <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4l3 3"></path></svg></span>
+                    Aturan Rekomendasi
+                </li>
+                <li id="navStats" onclick="switchTab('stats')">
+                    <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg></span>
+                    Statistik & Laporan
+                </li>
+            </ul>
+            <div class="sidebar-footer">
+                <button id="logoutBtn" class="btn-logout-alt">Keluar</button>
+            </div>
+        </nav>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <header class="top-bar">
+                <div>
+                    <h1 id="tabTitle">Daftar Pesanan dan Ulasan</h1>
+                    <p id="tabSubtitle" class="text-muted">Papan pantau yang diperbarui otomatis setiap ada aktivitas pesanan baru.</p>
+                </div>
+                <div class="search-box-admin" id="searchBoxWrapper">
+                    <input type="text" id="orderSearch" placeholder="Cari nama, layanan, telepon...">
+                </div>
+            </header>
+
+            <!-- ── TAB: ORDERS ──────────────────────────────────────────── -->
+            <div id="tabOrders">
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <p>Total Pesanan</p>
+                        <h2 id="valTotal">0</h2>
+                        <span class="trend">Diperbarui Otomatis</span>
+                    </div>
+                    <div class="stat-box primary">
+                        <p>Pesanan Hari Ini</p>
+                        <h2 id="valToday">0</h2>
+                        <span class="trend">Hari Ini</span>
+                    </div>
+                    <div class="stat-box warning">
+                        <p>Sedang Dikerjakan</p>
+                        <h2 id="valProcess">0</h2>
+                        <span class="trend">Dalam Proses</span>
+                    </div>
+                    <div class="stat-box success">
+                        <p>Pesanan Selesai</p>
+                        <h2 id="valDone">0</h2>
+                        <span class="trend">Terverifikasi</span>
+                    </div>
+                </div>
+
+                <div class="admin-card">
+                    <div class="card-header">
+                        <h2>Daftar Pesanan</h2>
+                        <div class="badge-count" id="countBadge">0 Pesanan</div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="premium-table">
+                            <thead>
+                                <tr>
+                                    <th>Waktu</th>
+                                    <th>Pelanggan</th>
+                                    <th>Layanan</th>
+                                    <th>Jadwal Jemput</th>
+                                    <th>Alamat dan GPS</th>
+                                    <th>Catatan</th>
+                                    <th>Status</th>
+                                    <th>Pembayaran</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody">
+                                <tr><td colspan="9" style="text-align:center;padding:40px;color:#999;">Memuat data...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Ulasan Pelanggan -->
+                <div class="admin-card" style="margin-top:24px;">
+                    <div class="card-header">
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                            <h2 style="margin:0;">Ulasan Pelanggan</h2>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="premium-table">
+                            <thead>
+                                <tr>
+                                    <th>Pelanggan</th>
+                                    <th>Isi Ulasan</th>
+                                    <th>Rating</th>
+                                    <th>Waktu</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reviewTableBody">
+                                <tr><td colspan="5" style="text-align:center;padding:30px;color:#888;">Memuat ulasan...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── TAB: LAYANAN ─────────────────────────────────────────── -->
+            <div id="tabLayanan" style="display:none;">
+                <div class="admin-card">
+                    <div class="card-header">
+                        <h2>Katalog Layanan & Harga</h2>
+                        <button class="btn-save-premium" style="padding:10px 20px;" onclick="showAddLayananForm()">
+                            + Tambah Layanan
+                        </button>
+                    </div>
+
+                    <!-- Form tambah/edit layanan -->
+                    <div id="layananFormWrapper" style="display:none; margin-bottom:24px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:24px;">
+                        <h3 style="margin:0 0 20px; font-size:1rem;" id="layananFormTitle">Tambah Layanan Baru</h3>
+                        <input type="hidden" id="editLayananId">
+                        <div class="config-row-2">
+                            <div class="form-group-admin">
+                                <label>Nama Layanan *</label>
+                                <input type="text" id="formLayananNama" placeholder="Contoh: Fast Cleaning">
+                            </div>
+                            <div class="form-group-admin">
+                                <label>Harga (Rp) *</label>
+                                <input type="number" id="formLayananHarga" placeholder="55000">
+                            </div>
+                        </div>
+                        <div class="config-row-2">
+                            <div class="form-group-admin">
+                                <label>Kategori</label>
+                                <select id="formLayananKategori">
+                                    <option value="Cuci">Cuci</option>
+                                    <option value="Express">Express</option>
+                                    <option value="Repaint">Repaint</option>
+                                    <option value="Repair">Repair</option>
+                                </select>
+                            </div>
+                            <div class="form-group-admin">
+                                <label>Estimasi Pengerjaan</label>
+                                <input type="text" id="formLayananEstimasi" placeholder="Contoh: 1-3 Hari">
+                            </div>
+                        </div>
+                        <div class="form-group-admin">
+                            <label>Deskripsi Layanan</label>
+                            <textarea id="formLayananDeskripsi" rows="2" placeholder="Deskripsi singkat layanan ini..."></textarea>
+                        </div>
+                        <div style="display:flex;gap:12px;margin-top:8px;">
+                            <button class="btn-save-premium" style="padding:10px 24px;" onclick="saveLayanan()">Simpan</button>
+                            <button class="btn-action btn-delete" style="padding:10px 24px;" onclick="cancelLayananForm()">Batal</button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="premium-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Nama Layanan</th>
+                                    <th>Kategori</th>
+                                    <th>Harga</th>
+                                    <th>Estimasi</th>
+                                    <th>Deskripsi</th>
+                                    <th>Status</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="layananTableBody">
+                                <tr><td colspan="8" style="text-align:center;padding:40px;color:#999;">Memuat layanan...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── TAB: KONTEN WEBSITE ──────────────────────────────────── -->
+            <div id="tabContent" style="display:none;">
+                <div class="admin-card">
+                    <div class="card-header">
+                        <h2>Konfigurasi Tampilan Website</h2>
+                        <span style="font-size:0.8rem;color:#94a3b8;">Semua perubahan tampil di website utama setelah disimpan.</span>
+                    </div>
+                    <div class="config-grid">
+
+                        <!-- HERO -->
+                        <div class="config-section" style="grid-column:span 2;">
+                            <h3 style="margin:0 0 16px;font-size:0.95rem;font-weight:700;color:#0f172a;border-bottom:2px solid #e2e8f0;padding-bottom:10px;">Teks dan Foto Halaman Utama (Beranda)</h3>
+                            <div class="config-row-2">
+                                <div>
+                                    <div class="form-group-admin">
+                                        <label>Kalimat Utama (Headline)</label>
+                                        <textarea id="editHeroTitle" rows="2" placeholder="Bangkitkan Kembali Pesona Sepatumu"></textarea>
+                                    </div>
+                                    <div class="form-group-admin">
+                                        <label>Kalimat Deskripsi Singkat</label>
+                                        <textarea id="editHeroDesc" rows="2" placeholder="Deskripsi layanan..."></textarea>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="form-group-admin" style="background:#fffbeb;padding:12px;border-radius:8px;border:1px solid #fde68a;">
+                                        <label style="color:#92400e;">Foto Latar Beranda</label>
+                                        <input type="file" id="fileHero" accept="image/*" style="margin-bottom:10px;">
+                                        <img id="prevHero" src="" style="display:none;width:100%;max-height:120px;object-fit:cover;border-radius:8px;">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- HARGA & FOTO LAYANAN -->
+                        <div class="config-section" style="grid-column:span 2;">
+                            <h3 style="margin:0 0 16px;font-size:0.95rem;font-weight:700;color:#0f172a;border-bottom:2px solid #e2e8f0;padding-bottom:10px;">Harga dan Foto Kartu Layanan</h3>
+                            <div class="config-row-3">
+                                <div style="background:#f8fafc;padding:15px;border-radius:12px;border:1px solid #e2e8f0;">
+                                    <h4 style="margin-bottom:12px;">DEEPCLEAN</h4>
+                                    <div class="form-group-admin"><label>Tampilan Harga</label><input type="text" id="editPriceDeep" placeholder="Rp 55.000,-"></div>
+                                    <div class="form-group-admin"><label>Foto Kartu Layanan</label><input type="file" id="fileDeep" accept="image/*"></div>
+                                    <img id="prevDeep" src="" style="display:none;width:100%;height:80px;object-fit:cover;border-radius:8px;margin-top:5px;">
+                                </div>
+                                <div style="background:#f8fafc;padding:15px;border-radius:12px;border:1px solid #e2e8f0;">
+                                    <h4 style="margin-bottom:12px;">REPAIR</h4>
+                                    <div class="form-group-admin"><label>Tampilan Harga</label><input type="text" id="editPriceRepair" placeholder="start from Rp 45.000,-"></div>
+                                    <div class="form-group-admin"><label>Foto Kartu Layanan</label><input type="file" id="fileRepair" accept="image/*"></div>
+                                    <img id="prevRepair" src="" style="display:none;width:100%;height:80px;object-fit:cover;border-radius:8px;margin-top:5px;">
+                                </div>
+                                <div style="background:#f8fafc;padding:15px;border-radius:12px;border:1px solid #e2e8f0;">
+                                    <h4 style="margin-bottom:12px;">REPAINT</h4>
+                                    <div class="form-group-admin"><label>Tampilan Harga</label><input type="text" id="editPriceRepaint" placeholder="start from Rp 150.000,-"></div>
+                                    <div class="form-group-admin"><label>Foto Kartu Layanan</label><input type="file" id="fileRepaint" accept="image/*"></div>
+                                    <img id="prevRepaint" src="" style="display:none;width:100%;height:80px;object-fit:cover;border-radius:8px;margin-top:5px;">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TESTIMONI -->
+                        <div class="config-section" style="grid-column:span 2;">
+                            <h3 style="margin:0 0 16px;font-size:0.95rem;font-weight:700;color:#0f172a;border-bottom:2px solid #e2e8f0;padding-bottom:10px;">Ulasan Pelanggan Unggulan (Ditampilkan di Website)</h3>
+                            <div class="config-row-3">
+                                <div style="background:#f8fafc;padding:15px;border-radius:12px;border:1px solid #e2e8f0;">
+                                    <h4 style="margin-bottom:12px;">Ulasan Pelanggan 1</h4>
+                                    <div class="form-group-admin"><label>Nama Pelanggan</label><input type="text" id="editTestiName1" placeholder="Budi Santoso"></div>
+                                    <div class="form-group-admin"><label>Isi Ulasan</label><textarea id="editTestiText1" rows="2"></textarea></div>
+                                </div>
+                                <div style="background:#f8fafc;padding:15px;border-radius:12px;border:1px solid #e2e8f0;">
+                                    <h4 style="margin-bottom:12px;">Ulasan Pelanggan 2</h4>
+                                    <div class="form-group-admin"><label>Nama Pelanggan</label><input type="text" id="editTestiName2" placeholder="Santi Rahayu"></div>
+                                    <div class="form-group-admin"><label>Isi Ulasan</label><textarea id="editTestiText2" rows="2"></textarea></div>
+                                </div>
+                                <div style="background:#f8fafc;padding:15px;border-radius:12px;border:1px solid #e2e8f0;">
+                                    <h4 style="margin-bottom:12px;">Ulasan Pelanggan 3</h4>
+                                    <div class="form-group-admin"><label>Nama Pelanggan</label><input type="text" id="editTestiName3" placeholder="Dodi Kurniawan"></div>
+                                    <div class="form-group-admin"><label>Isi Ulasan</label><textarea id="editTestiText3" rows="2"></textarea></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- BEFORE/AFTER & ABOUT -->
+                        <div class="config-section" style="grid-column:span 2;">
+                            <h3 style="margin:0 0 16px;font-size:0.95rem;font-weight:700;color:#0f172a;border-bottom:2px solid #e2e8f0;padding-bottom:10px;">Foto Hasil Kerja Sebelum dan Sesudah, serta Profil Workshop</h3>
+                            <div class="config-row-2">
+                                <div style="background:#f8fafc;padding:15px;border-radius:12px;border:1px solid #e2e8f0;">
+                                    <label style="font-weight:700;margin-bottom:12px;display:block;">Foto Perbandingan Sebelum dan Sesudah</label>
+                                    <div class="config-row-2" style="margin-bottom:10px;">
+                                        <div><label style="font-size:0.75rem;">Foto Sebelum Dicuci</label><input type="file" id="fileBA_Before" accept="image/*"></div>
+                                        <div><label style="font-size:0.75rem;">Foto Sesudah Dicuci</label><input type="file" id="fileBA_After" accept="image/*"></div>
+                                    </div>
+                                    <div class="form-group-admin"><label>Kalimat Kutipan Pelanggan</label><input type="text" id="quote_1" placeholder="Seperti baru lagi!"></div>
+                                    <div style="display:flex;gap:10px;margin-top:5px;">
+                                        <img id="prevBA_Before" src="" style="display:none;width:50%;height:60px;object-fit:cover;border-radius:4px;">
+                                        <img id="prevBA_After" src="" style="display:none;width:50%;height:60px;object-fit:cover;border-radius:4px;">
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="form-group-admin" style="background:#f0fdf4;padding:12px;border-radius:8px;border:1px solid #bbf7d0;">
+                                        <label style="color:#166534;">Foto Profil Workshop (Tentang Kami)</label>
+                                        <input type="file" id="fileAbout" accept="image/*" style="margin-bottom:10px;">
+                                        <img id="prevAbout" src="" style="display:none;width:100%;max-height:120px;object-fit:cover;border-radius:8px;">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- KONTAK & ALAMAT -->
+                        <div class="config-section">
+                            <h3 style="margin:0 0 16px;font-size:0.95rem;font-weight:700;color:#0f172a;border-bottom:2px solid #e2e8f0;padding-bottom:10px;">Nomor WhatsApp</h3>
+                            <div class="form-group-admin">
+                                <label>Nomor WA Admin (format: 62xxx tanpa spasi atau tanda tambah)</label>
+                                <input type="text" id="editWA" placeholder="6281234567890">
+                                <small style="color:#94a3b8;font-size:0.75rem;display:block;margin-top:5px;">Contoh: 628123456789</small>
+                            </div>
+                        </div>
+                        <div class="config-section">
+                            <h3 style="margin:0 0 16px;font-size:0.95rem;font-weight:700;color:#0f172a;border-bottom:2px solid #e2e8f0;padding-bottom:10px;">Alamat Workshop</h3>
+                            <div class="form-group-admin">
+                                <label>Alamat Lengkap (tampil di bagian bawah website)</label>
+                                <textarea id="editAddress" rows="3" placeholder="Jl. Dosbros Raya No. 1&#10;Tangerang Selatan, Banten"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="footer-actions" style="gap:15px;">
+                        <button class="btn-action btn-confirm" style="padding:14px 25px;" onclick="resetCMS()">Muat Ulang Data</button>
+                        <button id="btnSaveCMS" class="btn-save-premium" onclick="saveCMSContent()">
+                            <span>Simpan dan Tayangkan ke Website</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── TAB: REKOMENDASI RULES ────────────────────────────────── -->
+            <div id="tabRekomendasi" style="display:none;">
+                <div class="admin-card">
+                    <div class="card-header">
+                        <h2>Aturan Rekomendasi Otomatis</h2>
+                        <button class="btn-save-premium" style="padding:10px 20px;" onclick="showAddRuleForm()">
+                            + Tambah Aturan Baru
+                        </button>
+                    </div>
+                    <p style="color:#64748b;font-size:0.85rem;margin-bottom:20px;">
+                        Aturan ini menentukan paket treatment yang direkomendasikan sistem kepada pelanggan berdasarkan jenis bahan sepatu dan tingkat kekotoran.
+                    </p>
+
+                    <!-- Form tambah/edit rule -->
+                    <div id="ruleFormWrapper" style="display:none;margin-bottom:24px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:24px;">
+                        <h3 style="margin:0 0 20px;font-size:1rem;" id="ruleFormTitle">Tambah Aturan Baru</h3>
+                        <input type="hidden" id="editRuleId">
+                        <div class="config-row-3">
+                            <div class="form-group-admin">
+                                <label>Bahan Sepatu *</label>
+                                <select id="formRuleBahan">
+                                    <option value="Canvas">Canvas</option>
+                                    <option value="Suede">Suede</option>
+                                    <option value="Leather">Leather</option>
+                                    <option value="Mesh">Mesh</option>
+                                </select>
+                            </div>
+                            <div class="form-group-admin">
+                                <label>Tingkat Noda *</label>
+                                <select id="formRuleNoda">
+                                    <option value="Ringan">Ringan</option>
+                                    <option value="Bandel">Bandel</option>
+                                    <option value="Yellowing">Yellowing</option>
+                                </select>
+                            </div>
+                            <div class="form-group-admin">
+                                <label>Estimasi Harga (Rp)</label>
+                                <input type="number" id="formRuleHarga" placeholder="55000">
+                            </div>
+                        </div>
+                        <div class="form-group-admin">
+                            <label>Layanan yang Disarankan *</label>
+                            <input type="text" id="formRuleLayanan" placeholder="Contoh: Deep Cleaning">
+                        </div>
+                        <div class="form-group-admin">
+                            <label>Deskripsi Rekomendasi</label>
+                            <textarea id="formRuleDeskripsi" rows="2" placeholder="Penjelasan singkat mengapa layanan ini cocok..."></textarea>
+                        </div>
+                        <div style="display:flex;gap:12px;margin-top:8px;">
+                            <button class="btn-save-premium" style="padding:10px 24px;" onclick="saveRule()">Simpan Aturan</button>
+                            <button class="btn-action btn-delete" style="padding:10px 24px;" onclick="cancelRuleForm()">Batal</button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="premium-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Bahan Sepatu</th>
+                                    <th>Tingkat Noda</th>
+                                    <th>Layanan Saran</th>
+                                    <th>Estimasi Harga</th>
+                                    <th>Deskripsi</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ruleTableBody">
+                                <tr><td colspan="7" style="text-align:center;padding:40px;color:#999;">Memuat aturan...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── TAB: STATISTIK ───────────────────────────────────────── -->
+            <div id="tabStats" style="display:none;">
+                <div class="stats-grid" id="statsGrid" style="grid-template-columns:repeat(3,1fr);margin-bottom:24px;">
+                    <div class="stat-box"><p>Total Pesanan</p><h2 id="statTotal">-</h2><span class="trend">Semua Waktu</span></div>
+                    <div class="stat-box primary"><p>Pesanan Hari Ini</p><h2 id="statToday">-</h2><span class="trend">Hari Ini</span></div>
+                    <div class="stat-box success"><p>Pesanan Selesai</p><h2 id="statDone">-</h2><span class="trend">Selesai</span></div>
+                    <div class="stat-box warning"><p>Sedang Proses</p><h2 id="statProcess">-</h2><span class="trend">Dalam Proses</span></div>
+                    <div class="stat-box"><p>Menunggu Konfirmasi</p><h2 id="statPending">-</h2><span class="trend">Menunggu</span></div>
+                    <div class="stat-box"><p>Total Layanan Aktif</p><h2 id="statLayanan">-</h2><span class="trend">Katalog</span></div>
+                </div>
+
+                <div class="admin-card">
+                    <div class="card-header">
+                        <h2>5 Layanan Terpopuler</h2>
+                    </div>
+                    <div id="topServicesChart" style="padding:12px 0;">
+                        <div style="text-align:center;color:#999;padding:30px;">Memuat data...</div>
+                    </div>
+                </div>
+
+                <!-- ── PREDICTIVE MAINTENANCE REMINDER PANEL ── -->
+                <div class="admin-card" style="margin-top:24px;">
+                    <div class="card-header">
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <span style="font-size:0.75rem;font-weight:800;background:#eff6ff;color:#1e40af;padding:4px 10px;border-radius:6px;border:1px solid #bfdbfe;">PENGINGAT</span>
+                            <div>
+                                <h2 style="margin:0;">Pelanggan Perlu Diingatkan</h2>
+                                <p style="font-size:0.78rem;color:#94a3b8;margin:0;">Pengingat Perawatan Otomatis — Kirim pesan pengingat via WhatsApp langsung dari sini.</p>
+                            </div>
+                        </div>
+                        <button onclick="loadMaintenanceDue()" class="btn-action btn-confirm" style="padding:9px 18px;font-size:0.8rem;">
+                            Muat Ulang
+                        </button>
+                    </div>
+                    <div id="maintenanceDueList" style="padding:16px 20px;">
+                        <div style="text-align:center;color:#999;padding:20px;">Memuat data...</div>
+                    </div>
+                </div>
+            </div>
+
+
+
+        </main>
+    </div>
+
+    <!-- ── DELETE ORDER MODAL ────────────────────────────────────────────── -->
+    <div id="deleteModal" class="modal-overlay" style="display:none;">
+        <div class="modal-box" style="max-width:400px;text-align:center;">
+            <div style="margin-bottom:20px;color:#ef4444;">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            </div>
+            <h3 style="color:#ef4444;">Hapus Pesanan?</h3>
+            <p>Tindakan ini tidak dapat dibatalkan. Apakah Anda yakin ingin menghapus data ini?</p>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeDeleteModal()">Batal</button>
+                <button id="confirmDeleteBtn" class="btn-delete" style="flex:2;padding:12px;">Hapus Permanen</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/admin.js"></script>
+</body>
+</html>

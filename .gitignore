@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+npm-debug.log*
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Database (berisi data pelanggan, jangan di-push) & backup otomatis
+aplikasi/database/*.sqlite
+aplikasi/database/*.sqlite-shm
+aplikasi/database/*.sqlite-wal
+aplikasi/database/*.db
+aplikasi/database/backups/
+
+# Upload pelanggan
+aplikasi/uploads/*
+!aplikasi/uploads/.gitkeep
+
+# Cache, log, dan artefak tool
+*.log
+.cache/
+.playwright-mcp/
+*.tmp
+reorganize_log.txt
+move_result.txt
+
+# Editor & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Tunnel
+cloudflared*.exe
