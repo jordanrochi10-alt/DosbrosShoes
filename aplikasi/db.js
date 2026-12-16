@@ -1,10 +1,13 @@
 // db.js — DosbrosShoes Database Layer (SQLite)
 // Schema terpadu: satu sumber kebenaran untuk seluruh aplikasi.
 
-const sqlite3 = require('sqlite3').verbose();
-const path    = require('path');
+const sqlite3  = require('sqlite3').verbose();
+const path     = require('path');
+const security = require('./security');
 
-const dbPath = path.resolve(__dirname, 'database', 'dosbros.sqlite');
+const dbPath = process.env.DB_PATH
+    ? path.resolve(process.env.DB_PATH)
+    : path.resolve(__dirname, 'database', 'dosbros.sqlite');
 
 const db = new sqlite3.Database(dbPath, err => {
     if (err) {
@@ -145,12 +148,27 @@ db.serialize(() => {
         created_at       TEXT    DEFAULT (datetime('now','localtime'))
     )`);
 
-    // ── SEED DATA: Admin Default ──────────────────────────────────────────
+    // ── SEED DATA: Admin Default (dengan password ter-hash scrypt) ────────
     db.get('SELECT COUNT(*) as c FROM tbl_admin', (err, row) => {
         if (!err && row.c === 0) {
+            const initUser = process.env.ADMIN_INIT_USER || 'admin';
+            const initPass = process.env.ADMIN_INIT_PASSWORD || 'dosbros2024';
+            const hashed   = security.hashPassword(initPass);
             db.run(`INSERT INTO tbl_admin (username, password, nama_admin)
-                    VALUES ('admin', 'dosbros2024', 'Administrator Dosbros')`);
-            console.log('[DB] Seed: Admin default dibuat (admin / dosbros2024)');
+                    VALUES (?, ?, 'Administrator Dosbros')`, [initUser, hashed]);
+            console.log('[DB] Seed: Admin default dibuat dengan password terenkripsi (scrypt).');
+        } else if (!err) {
+            // Auto-migrasi password plaintext lama di database ke hash scrypt
+            db.all(`SELECT id_admin, password FROM tbl_admin`, [], (e2, admins) => {
+                if (e2 || !admins) return;
+                admins.forEach(a => {
+                    if (!security.isHashedPassword(a.password)) {
+                        const hashed = security.hashPassword(a.password);
+                        db.run(`UPDATE tbl_admin SET password = ? WHERE id_admin = ?`, [hashed, a.id_admin]);
+                        console.log(`[DB] Migrasi keamanan: Password admin #${a.id_admin} dienkripsi ke scrypt.`);
+                    }
+                });
+            });
         }
     });
 
@@ -178,28 +196,28 @@ db.serialize(() => {
         }
     });
 
-    // ── SEED DATA: Rekomendasi Rules ──────────────────────────────────────
+    // ── SEED DATA: Rekomendasi Rules (Sinkron dengan 11 Layanan Resmi) ────
     db.get('SELECT COUNT(*) as c FROM tbl_rekomendasi_rule', (err, row) => {
         if (!err && row.c === 0) {
             const stmt = db.prepare(`INSERT INTO tbl_rekomendasi_rule
                 (bahan_sepatu, tingkat_noda, layanan_saran, deskripsi, estimasi_harga) VALUES (?,?,?,?,?)`);
             const rules = [
-                ['Canvas', 'Ringan',    'Fast Cleaning',              'Pembersihan cepat cocok untuk perawatan ringan bahan canvas.',                          35000],
-                ['Canvas', 'Bandel',    'Deep Cleaning',              'Pembersihan menyeluruh luar-dalam untuk noda membandel pada bahan canvas.',             55000],
-                ['Canvas', 'Yellowing', 'Unyellowing + Treatment',    'Treatment khusus menghilangkan noda kuning oksidasi pada sol canvas.',                  85000],
-                ['Suede',  'Ringan',    'Special Suede Treatment',    'Formula cair khusus suede untuk pembersihan ringan tanpa merusak bulu.',               75000],
-                ['Suede',  'Bandel',    'Special Suede Treatment',    'Pembersihan intensif dengan formula suede premium untuk noda membandel.',              75000],
-                ['Suede',  'Yellowing', 'Special Suede Treatment',    'Treatment menyeluruh suede dengan penanganan yellowing khusus bahan sensitive.',        75000],
-                ['Leather','Ringan',    'Fast Cleaning',              'Lap bersih cepat cocok untuk kulit tanpa noda signifikan.',                            35000],
-                ['Leather','Bandel',    'Deep Cleaning',              'Deep clean bahan kulit dengan conditioning untuk menjaga kilap natural.',               55000],
-                ['Leather','Yellowing', 'Unyellowing + Treatment',    'Treatment unyellowing khusus leather/kulit agar sol kembali putih bersih.',             85000],
-                ['Mesh',   'Ringan',    'Fast Cleaning',              'Sikat lembut mesh dengan sabun ringan. Cepat & efektif untuk mesh berserat halus.',    35000],
-                ['Mesh',   'Bandel',    'Deep Cleaning',              'Pembersihan intensif mesh dengan deterjen khusus dan sikat micro-fiber.',               55000],
-                ['Mesh',   'Yellowing', 'Unyellowing + Treatment',    'Unyellowing untuk mesh + pembersihan pori-pori agar kembali cerah.',                   85000],
+                ['Canvas', 'Ringan',    'DEEPCLEAN', 'Pembersihan menyeluruh untuk noda ringan pada bahan canvas agar kembali bersih.',           55000],
+                ['Canvas', 'Bandel',    'DEEPCLEAN', 'Pembersihan mendalam luar-dalam untuk noda membandel pada bahan canvas.',                      55000],
+                ['Canvas', 'Yellowing', 'REPAINT',   'Restorasi & cat ulang khusus untuk mengatasi noda kuning oksidasi berat pada canvas.',        150000],
+                ['Suede',  'Ringan',    'DEEPCLEAN', 'Formula lembut khusus suede untuk pembersihan ringan tanpa merusak tekstur bulu.',             55000],
+                ['Suede',  'Bandel',    'DEEPCLEAN', 'Pembersihan intensif dengan treatment khusus suede untuk noda membandel.',                     55000],
+                ['Suede',  'Yellowing', 'REPAINT',   'Perawatan restorasi & pewarnaan ulang khusus bahan suede sensitif.',                          150000],
+                ['Leather','Ringan',    'DEEPCLEAN', 'Pembersihan & conditioning bahan kulit untuk menjaga kilap natural.',                          55000],
+                ['Leather','Bandel',    'DEEPCLEAN', 'Deepclean intensif bahan kulit dengan perawatan anti-retak untuk noda membandel.',             55000],
+                ['Leather','Yellowing', 'REPAINT',   'Restorasi & repaint khusus bahan kulit agar warna kembali segar dan rata.',                   150000],
+                ['Mesh',   'Ringan',    'DEEPCLEAN', 'Sikat lembut berbulu halus untuk membersihkan pori-pori mesh berserat halus.',                 55000],
+                ['Mesh',   'Bandel',    'DEEPCLEAN', 'Pembersihan intensif mesh dengan deterjen khusus dan sikat micro-fiber.',                      55000],
+                ['Mesh',   'Yellowing', 'REPAINT',   'Restorasi warna & perawatan khusus untuk mesh yang mengalami oksidasi berat.',                150000],
             ];
             rules.forEach(r => stmt.run(r));
             stmt.finalize();
-            console.log('[DB] Seed: 12 rekomendasi rules dibuat.');
+            console.log('[DB] Seed: 12 rekomendasi rules (sinkron layanan resmi) dibuat.');
         }
     });
 

@@ -13,10 +13,14 @@ const backup     = require('./backup');
 const security   = require('./security');
 
 const app  = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
+const MIDTRANS_SERVER_KEY = process.env.MIDTRANS_SERVER_KEY || 'SB-Mid-server-DOSBROS-SANDBOX-KEY';
 
-// Jalankan otomatisasi backup snapshot realtime
-backup.initAutoBackup(30);
+// Jalankan otomatisasi backup snapshot realtime (WAL-safe, hanya saat server dijalankan langsung)
+backup.setDatabaseInstance(db);
+if (require.main === module) {
+    backup.initAutoBackup(30, db);
+}
 
 // ── Security & Anti-Overload Middleware ────────────────────────────────────────
 app.use(security.securityHeaders);
@@ -25,6 +29,12 @@ app.use('/api/', security.createRateLimiter({
     max: 120, // maksimal 120 request per menit per IP (mencegah DoS / spam)
     message: { error: 'Terlalu banyak permintaan ke server. Silakan tunggu sebentar.' }
 }));
+
+const loginRateLimiter = security.createRateLimiter({
+    windowMs: 15 * 60 * 1000, // 15 menit
+    max: 10, // maksimal 10 percobaan login per 15 menit per IP (anti brute-force)
+    message: { success: false, message: 'Terlalu banyak percobaan login. Silakan coba lagi 15 menit lagi.' }
+});
 
 // ── Upload Folder Setup ───────────────────────────────────────────────────────
 const uploadDir = path.join(__dirname, 'uploads');
@@ -52,24 +62,39 @@ const upload = multer({
 });
 
 // ── Middleware ────────────────────────────────────────────────────────────────
-app.use(cors());
-app.use(bodyParser.json({ limit: '50mb' }));
-app.use(bodyParser.urlencoded({ extended: true, limit: '50mb' }));
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+app.use(cors({
+    origin: (origin, cb) => {
+        // Izinkan same-origin (tanpa Origin header), localhost dev, atau origin terdaftar
+        if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+            return cb(null, true);
+        }
+        return cb(new Error('Origin tidak diizinkan oleh kebijakan CORS.'));
+    },
+    credentials: true
+}));
+app.use(bodyParser.json({ limit: '1mb' }));
+app.use(bodyParser.urlencoded({ extended: true, limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
-app.use(express.static(__dirname));
 app.use('/uploads', express.static(uploadDir));
 
-// ── SSE: Real-time push ke semua dashboard admin ──────────────────────────────
+// Helper respons error server (tidak membocorkan detail SQLite internal ke publik)
+function sendServerError(res, label, err) {
+    console.error(`[${label}]`, err ? err.message : 'Unknown error');
+    return res.status(500).json({ error: 'Terjadi kesalahan internal pada server.' });
+}
+
+// ── SSE: Real-time push ke semua dashboard admin (terproteksi auth) ───────────
 const sseClients = new Set();
 
-app.get('/api/events', (req, res) => {
+app.get('/api/events', security.requireAdminAuth, (req, res) => {
     res.setHeader('Content-Type',  'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection',    'keep-alive');
-    res.setHeader('Access-Control-Allow-Origin', '*');
     res.flushHeaders();
 
     const heartbeat = setInterval(() => res.write(': heartbeat\n\n'), 25000);
+    if (heartbeat.unref) heartbeat.unref();
     sseClients.add(res);
     console.log(`[SSE] Client terhubung. Total: ${sseClients.size}`);
 
@@ -91,66 +116,147 @@ function broadcast(eventName, data) {
 // ── AUTH API ──────────────────────────────────────────────────────────────────
 // ─────────────────────────────────────────────────────────────────────────────
 
-app.post('/api/auth/login', (req, res) => {
-    const { username, password } = req.body;
+app.post('/api/auth/login', loginRateLimiter, (req, res) => {
+    const username = typeof req.body.username === 'string' ? req.body.username.trim() : '';
+    const password = typeof req.body.password === 'string' ? req.body.password : '';
+
     if (!username || !password) {
         return res.status(400).json({ success: false, message: 'Username dan password wajib diisi.' });
     }
-    db.get(`SELECT * FROM tbl_admin WHERE username = ? AND password = ?`, [username, password], (err, row) => {
-        if (err) return res.status(500).json({ success: false, message: 'Server error.' });
-        if (!row) return res.status(401).json({ success: false, message: 'Username atau password salah.' });
-        res.json({ success: true, nama_admin: row.nama_admin, id_admin: row.id_admin });
+    if (username.length < 3 || username.length > 30 || password.length < 4 || password.length > 32) {
+        return res.status(400).json({ success: false, message: 'Panjang username (3-30 karakter) atau password (4-32 karakter) tidak sesuai standar.' });
+    }
+
+    db.get(`SELECT id_admin, username, password, nama_admin FROM tbl_admin WHERE username = ?`, [username], (err, row) => {
+        if (err) {
+            console.error('[AUTH ERROR]', err.message);
+            return res.status(500).json({ success: false, message: 'Server error.' });
+        }
+        if (!row || !security.verifyPassword(password, row.password)) {
+            return res.status(401).json({ success: false, message: 'Username atau password salah.' });
+        }
+
+        // Auto-upgrade jika masih tersimpan plaintext
+        if (!security.isHashedPassword(row.password)) {
+            const hashed = security.hashPassword(password);
+            db.run(`UPDATE tbl_admin SET password = ? WHERE id_admin = ?`, [hashed, row.id_admin]);
+        }
+
+        const { token, session } = security.createAdminSession(row);
+        security.setSessionCookie(res, token);
+        res.json({
+            success: true,
+            nama_admin: session.nama_admin,
+            id_admin: session.id_admin,
+            token
+        });
     });
+});
+
+app.get('/api/auth/me', security.requireAdminAuth, (req, res) => {
+    res.json({
+        authenticated: true,
+        id_admin: req.admin.id_admin,
+        username: req.admin.username,
+        nama_admin: req.admin.nama_admin
+    });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+    const token = security.extractTokenFromRequest(req);
+    security.destroyAdminSession(token);
+    security.clearSessionCookie(res);
+    res.json({ success: true, message: 'Logout berhasil.' });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ── LAYANAN API ───────────────────────────────────────────────────────────────
 // ─────────────────────────────────────────────────────────────────────────────
 
-// GET semua layanan aktif
+// GET semua layanan aktif (opsi ?all=1 khusus admin terautentikasi)
 app.get('/api/layanan', (req, res) => {
-    const showAll = req.query.all === '1';
-    const sql = showAll
+    const wantsAll = req.query.all === '1';
+    const isAdmin = wantsAll && !!security.getValidSession(security.extractTokenFromRequest(req));
+    const sql = isAdmin
         ? 'SELECT * FROM tbl_layanan ORDER BY kategori, nama_layanan'
         : 'SELECT * FROM tbl_layanan WHERE aktif = 1 ORDER BY kategori, nama_layanan';
     db.all(sql, [], (err, rows) => {
-        if (err) return res.status(500).json({ error: err.message });
+        if (err) return sendServerError(res, 'LAYANAN GET', err);
         res.json(rows);
     });
 });
 
-// POST tambah layanan baru
-app.post('/api/layanan', (req, res) => {
+// POST tambah layanan baru (admin)
+app.post('/api/layanan', security.requireAdminAuth, (req, res) => {
     const { nama_layanan, harga, kategori, estimasi, deskripsi } = req.body;
-    if (!nama_layanan || !harga) {
-        return res.status(400).json({ error: 'Nama layanan dan harga wajib diisi.' });
+    const cleanNama = typeof nama_layanan === 'string' ? nama_layanan.trim().slice(0, 80) : '';
+    const parsedHarga = parseInt(harga, 10);
+    if (!cleanNama || Number.isNaN(parsedHarga) || parsedHarga < 0) {
+        return res.status(400).json({ error: 'Nama layanan dan harga valid wajib diisi.' });
     }
     const sql = `INSERT INTO tbl_layanan (nama_layanan, harga, kategori, estimasi, deskripsi)
                  VALUES (?, ?, ?, ?, ?)`;
-    db.run(sql, [nama_layanan, parseInt(harga), kategori || 'Cuci', estimasi || '1-3 Hari', deskripsi || ''], function(err) {
-        if (err) return res.status(500).json({ error: err.message });
+    db.run(sql, [
+        cleanNama,
+        parsedHarga,
+        String(kategori || 'SEPATU').trim().slice(0, 30),
+        String(estimasi || '1-3 Hari').trim().slice(0, 30),
+        String(deskripsi || '').trim().slice(0, 250)
+    ], function(err) {
+        if (err) return sendServerError(res, 'LAYANAN POST', err);
         res.json({ message: 'Layanan ditambahkan.', id: this.lastID });
         broadcast('layanan_updated', { action: 'add' });
     });
 });
 
-// PUT update layanan
-app.put('/api/layanan/:id', (req, res) => {
+// PUT update layanan (admin, aman untuk partial update via COALESCE)
+app.put('/api/layanan/:id', security.requireAdminAuth, (req, res) => {
     const { nama_layanan, harga, kategori, estimasi, deskripsi, aktif } = req.body;
-    const sql = `UPDATE tbl_layanan SET nama_layanan=?, harga=?, kategori=?, estimasi=?, deskripsi=?, aktif=?
-                 WHERE id_layanan=?`;
-    db.run(sql, [nama_layanan, parseInt(harga), kategori, estimasi, deskripsi, aktif !== undefined ? aktif : 1, req.params.id], function(err) {
-        if (err) return res.status(500).json({ error: err.message });
+    const cleanNama = nama_layanan !== undefined ? String(nama_layanan).trim().slice(0, 80) : null;
+    const parsedHarga = harga !== undefined ? parseInt(harga, 10) : null;
+    if (parsedHarga !== null && (Number.isNaN(parsedHarga) || parsedHarga < 0)) {
+        return res.status(400).json({ error: 'Harga layanan tidak valid.' });
+    }
+    const cleanKat  = kategori  !== undefined ? String(kategori).trim().slice(0, 30) : null;
+    const cleanEst  = estimasi  !== undefined ? String(estimasi).trim().slice(0, 30) : null;
+    const cleanDesc = deskripsi !== undefined ? String(deskripsi).trim().slice(0, 250) : null;
+    const cleanAktif = aktif !== undefined ? (Number(aktif) ? 1 : 0) : null;
+
+    const sql = `UPDATE tbl_layanan SET
+                    nama_layanan = COALESCE(?, nama_layanan),
+                    harga        = COALESCE(?, harga),
+                    kategori     = COALESCE(?, kategori),
+                    estimasi     = COALESCE(?, estimasi),
+                    deskripsi    = COALESCE(?, deskripsi),
+                    aktif        = COALESCE(?, aktif)
+                 WHERE id_layanan = ?`;
+    db.run(sql, [cleanNama, parsedHarga, cleanKat, cleanEst, cleanDesc, cleanAktif, req.params.id], function(err) {
+        if (err) return sendServerError(res, 'LAYANAN PUT', err);
         if (this.changes === 0) return res.status(404).json({ error: 'Layanan tidak ditemukan.' });
         res.json({ message: 'Layanan diperbarui.' });
         broadcast('layanan_updated', { action: 'update', id: req.params.id });
     });
 });
 
-// DELETE layanan (soft delete: aktif = 0)
-app.delete('/api/layanan/:id', (req, res) => {
+// PATCH toggle status aktif/nonaktif layanan (admin)
+app.patch('/api/layanan/:id/status', security.requireAdminAuth, (req, res) => {
+    const { aktif } = req.body;
+    if (aktif !== 0 && aktif !== 1 && aktif !== true && aktif !== false) {
+        return res.status(400).json({ error: 'Nilai status aktif harus 0 atau 1.' });
+    }
+    const val = aktif ? 1 : 0;
+    db.run(`UPDATE tbl_layanan SET aktif = ? WHERE id_layanan = ?`, [val, req.params.id], function(err) {
+        if (err) return sendServerError(res, 'LAYANAN PATCH', err);
+        if (this.changes === 0) return res.status(404).json({ error: 'Layanan tidak ditemukan.' });
+        res.json({ message: val ? 'Layanan diaktifkan.' : 'Layanan dinonaktifkan.', aktif: val });
+        broadcast('layanan_updated', { action: 'toggle', id: req.params.id, aktif: val });
+    });
+});
+
+// DELETE layanan (soft delete: aktif = 0, admin)
+app.delete('/api/layanan/:id', security.requireAdminAuth, (req, res) => {
     db.run(`UPDATE tbl_layanan SET aktif = 0 WHERE id_layanan = ?`, req.params.id, function(err) {
-        if (err) return res.status(500).json({ error: err.message });
+        if (err) return sendServerError(res, 'LAYANAN DELETE', err);
         res.json({ message: 'Layanan dinonaktifkan.' });
         broadcast('layanan_updated', { action: 'delete', id: req.params.id });
     });
@@ -160,10 +266,10 @@ app.delete('/api/layanan/:id', (req, res) => {
 // ── ORDERS API ────────────────────────────────────────────────────────────────
 // ─────────────────────────────────────────────────────────────────────────────
 
-// GET semua pesanan
-app.get('/api/orders', (req, res) => {
+// GET semua pesanan (admin)
+app.get('/api/orders', security.requireAdminAuth, (req, res) => {
     db.all('SELECT * FROM orders ORDER BY timestamp DESC', [], (err, rows) => {
-        if (err) return res.status(500).json({ error: err.message });
+        if (err) return sendServerError(res, 'ORDERS GET', err);
         res.json(rows);
     });
 });
@@ -193,18 +299,22 @@ function validateOrderPayload(body) {
     const email = String(body.email || '').trim();
     const service = String(body.service || '').trim();
     const address = String(body.address || '').trim();
+    const notes = String(body.notes || '').trim();
 
-    if (!name || name.length < 3 || !/^[a-zA-Z\s'.-]+$/.test(name) || /(.)\1{3,}/i.test(name)) {
-        return 'Nama lengkap minimal 3 huruf dan tidak boleh berisi angka/karakter asal.';
+    if (!name || name.length < 3 || name.length > 60 || !/^[a-zA-Z\s'.-]+$/.test(name) || /(.)\1{3,}/i.test(name)) {
+        return 'Nama lengkap harus 3–60 huruf dan tidak boleh berisi angka/karakter asal.';
     }
-    if (!email || !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email)) {
-        return 'Format email tidak valid. Masukkan alamat email aktif Anda.';
+    if (!email || email.length > 100 || !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email)) {
+        return 'Format email tidak valid atau terlalu panjang (maks. 100 karakter).';
     }
     const phoneCheck = validateIndonesianPhone(body.phone);
     if (!phoneCheck.valid) return phoneCheck.reason;
-    if (!service) return 'Silakan pilih paket layanan terlebih dahulu.';
-    if (!address || address.length < 10) {
-        return 'Alamat penjemputan terlalu singkat. Lengkapi wilayah dan detail patokan rumah.';
+    if (!service || service.length > 80) return 'Silakan pilih paket layanan yang valid.';
+    if (!address || address.length < 10 || address.length > 250) {
+        return 'Alamat penjemputan harus 10–250 karakter. Lengkapi wilayah dan detail patokan rumah.';
+    }
+    if (notes.length > 300) {
+        return 'Catatan tambahan maksimal 300 karakter.';
     }
     return null;
 }
@@ -262,32 +372,35 @@ app.post('/api/orders', (req, res) => {
         return res.status(400).json({ error: validationError });
     }
     const trackingToken = `TRK-${id}`;
-    const generatedMapsLink = maps_link || (lat && lng ? `https://maps.google.com/?q=${lat},${lng}` : null);
+    const safeMapsLink = (typeof maps_link === 'string' && /^https?:\/\//i.test(maps_link.trim()))
+        ? maps_link.trim().slice(0, 300)
+        : (lat && lng ? `https://maps.google.com/?q=${Number(lat)},${Number(lng)}` : null);
+    const cleanNotes = security.sanitizeString(notes || '', 300);
     const sql = `INSERT INTO orders
         (id, timestamp, dateStr, name, email, phone, service, address, courier, shipping_cost, tracking_token, bahan_sepatu, status, notes, lat, lng, maps_link, pickup_date)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?, ?, ?, ?)`;
     db.run(sql, [
         id, timestamp || Date.now(), dateStr || new Date().toLocaleDateString('id-ID'),
         name.trim(), email.trim(), phone.trim(), service, address.trim(), courier || 'Self Pickup',
-        parseInt(shipping_cost) || 0, trackingToken, bahan_sepatu || 'Canvas', notes || '',
-        lat || null, lng || null, generatedMapsLink, pickup_date || null
+        parseInt(shipping_cost) || 0, trackingToken, bahan_sepatu || 'Canvas', cleanNotes,
+        lat || null, lng || null, safeMapsLink, pickup_date || null
     ], function(err) {
-        if (err) return res.status(500).json({ error: err.message });
+        if (err) return sendServerError(res, 'ORDERS POST', err);
         console.log(`[DB] Pesanan tersimpan: ${id} | Email: ${email} | GPS: ${lat},${lng}`);
-        const newOrder = { id, timestamp, dateStr, name: name.trim(), email: email.trim(), phone: phone.trim(), service, address: address.trim(), courier, tracking_token: trackingToken, bahan_sepatu: bahan_sepatu || 'Canvas', status: 'PENDING', lat, lng, maps_link: generatedMapsLink, notes: notes || '', pickup_date: pickup_date || null };
-        res.json({ message: 'Pesanan disimpan.', id, tracking_token: trackingToken, maps_link: generatedMapsLink });
+        const newOrder = { id, timestamp, dateStr, name: name.trim(), email: email.trim(), phone: phone.trim(), service, address: address.trim(), courier, tracking_token: trackingToken, bahan_sepatu: bahan_sepatu || 'Canvas', status: 'PENDING', lat, lng, maps_link: safeMapsLink, notes: cleanNotes, pickup_date: pickup_date || null };
+        res.json({ message: 'Pesanan disimpan.', id, tracking_token: trackingToken, maps_link: safeMapsLink });
         broadcast('new_order', newOrder);
         // Pencadangan otomatis realtime setiap ada transaksi pesanan baru
         backup.triggerBackup('TRANSACTION_NEW').catch(() => {});
     });
 });
 
-// PUT update pesanan lengkap
-app.put('/api/orders/:id', (req, res) => {
+// PUT update pesanan lengkap (admin)
+app.put('/api/orders/:id', security.requireAdminAuth, (req, res) => {
     const { name, phone, service, address, status, notes, courier, shipping_cost } = req.body;
     const sql = `UPDATE orders SET name=?, phone=?, service=?, address=?, status=?, notes=?, courier=?, shipping_cost=? WHERE id=?`;
-    db.run(sql, [name, phone, service, address, status, notes || '', courier || 'Self Pickup', shipping_cost || 0, req.params.id], function(err) {
-        if (err) return res.status(500).json({ error: err.message });
+    db.run(sql, [name, phone, service, address, status, security.sanitizeString(notes || '', 300), courier || 'Self Pickup', shipping_cost || 0, req.params.id], function(err) {
+        if (err) return sendServerError(res, 'ORDERS PUT', err);
         if (this.changes === 0) return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
         res.json({ message: 'Pesanan diperbarui.' });
         broadcast('order_updated', { id: req.params.id, status });
@@ -328,15 +441,15 @@ function createMaintenanceRecord(orderId) {
     });
 }
 
-// PUT update status saja (ringkas untuk toggle di dashboard)
-app.put('/api/orders/:id/status', (req, res) => {
+// PUT update status saja (ringkas untuk toggle di dashboard, admin)
+app.put('/api/orders/:id/status', security.requireAdminAuth, (req, res) => {
     const { status } = req.body;
     const validStatuses = ['PENDING', 'PROCESS', 'DONE', 'CANCELLED'];
     if (!validStatuses.includes(status)) {
         return res.status(400).json({ error: `Status tidak valid. Pilihan: ${validStatuses.join(', ')}` });
     }
     db.run(`UPDATE orders SET status = ? WHERE id = ?`, [status, req.params.id], function(err) {
-        if (err) return res.status(500).json({ error: err.message });
+        if (err) return sendServerError(res, 'ORDERS STATUS', err);
         if (this.changes === 0) return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
         res.json({ message: `Status pesanan diubah ke ${status}.` });
         broadcast('order_updated', { id: req.params.id, status });
@@ -345,10 +458,10 @@ app.put('/api/orders/:id/status', (req, res) => {
     });
 });
 
-// DELETE pesanan
-app.delete('/api/orders/:id', (req, res) => {
+// DELETE pesanan (admin)
+app.delete('/api/orders/:id', security.requireAdminAuth, (req, res) => {
     db.run('DELETE FROM orders WHERE id = ?', req.params.id, function(err) {
-        if (err) return res.status(500).json({ error: err.message });
+        if (err) return sendServerError(res, 'ORDERS DELETE', err);
         if (this.changes === 0) return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
         res.json({ message: 'Pesanan dihapus.' });
         broadcast('order_deleted', { id: req.params.id });
@@ -361,27 +474,32 @@ app.delete('/api/orders/:id', (req, res) => {
 
 app.get('/api/reviews', (req, res) => {
     db.all('SELECT * FROM reviews ORDER BY timestamp DESC', [], (err, rows) => {
-        if (err) return res.status(500).json({ error: err.message });
+        if (err) return sendServerError(res, 'REVIEWS GET', err);
         res.json(rows);
     });
 });
 
 app.post('/api/reviews', (req, res) => {
     const { id, timestamp, name, text, rating } = req.body;
-    if (!name || !text) return res.status(400).json({ error: 'Nama dan teks ulasan wajib diisi.' });
+    const cleanName = security.sanitizeString(String(name || ''), 60);
+    const cleanText = security.sanitizeString(String(text || ''), 500);
+    const parsedRating = Math.min(5, Math.max(1, parseInt(rating, 10) || 5));
+    if (!cleanName || cleanName.length < 2 || !cleanText || cleanText.length < 5) {
+        return res.status(400).json({ error: 'Nama (min. 2 karakter) dan teks ulasan (min. 5 karakter) wajib diisi.' });
+    }
     const reviewId = id || `rev-${Date.now()}`;
     db.run(`INSERT INTO reviews (id, timestamp, name, text, rating, status) VALUES (?,?,?,?,?,'APPROVED')`,
-        [reviewId, timestamp || Date.now(), name, text, rating || 5], function(err) {
-            if (err) return res.status(500).json({ error: err.message });
+        [reviewId, timestamp || Date.now(), cleanName, cleanText, parsedRating], function(err) {
+            if (err) return sendServerError(res, 'REVIEWS POST', err);
             res.json({ message: 'Ulasan disimpan.' });
-            broadcast('new_review', { id: reviewId, name, text, timestamp: timestamp || Date.now() });
+            broadcast('new_review', { id: reviewId, name: cleanName, text: cleanText, rating: parsedRating, timestamp: timestamp || Date.now() });
         }
     );
 });
 
-app.delete('/api/reviews/:id', (req, res) => {
+app.delete('/api/reviews/:id', security.requireAdminAuth, (req, res) => {
     db.run('DELETE FROM reviews WHERE id = ?', req.params.id, function(err) {
-        if (err) return res.status(500).json({ error: err.message });
+        if (err) return sendServerError(res, 'REVIEWS DELETE', err);
         if (this.changes === 0) return res.status(404).json({ error: 'Ulasan tidak ditemukan.' });
         res.json({ message: 'Ulasan dihapus.' });
     });
@@ -393,14 +511,14 @@ app.delete('/api/reviews/:id', (req, res) => {
 
 app.get('/api/content', (req, res) => {
     db.all('SELECT key, value FROM site_content', [], (err, rows) => {
-        if (err) return res.status(500).json({ error: err.message });
+        if (err) return sendServerError(res, 'CONTENT GET', err);
         const content = {};
         rows.forEach(r => content[r.key] = r.value);
         res.json(content);
     });
 });
 
-app.post('/api/content', (req, res) => {
+app.post('/api/content', security.requireAdminAuth, (req, res) => {
     const data = req.body;
     if (!data || typeof data !== 'object' || Object.keys(data).length === 0) {
         return res.status(400).json({ error: 'Data konten tidak boleh kosong.' });
@@ -412,7 +530,7 @@ app.post('/api/content', (req, res) => {
         for (const [key, value] of Object.entries(data)) stmt.run([key, String(value)]);
         stmt.finalize();
         db.run('COMMIT', err => {
-            if (err) return res.status(500).json({ error: err.message });
+            if (err) return sendServerError(res, 'CONTENT POST', err);
             res.json({ message: 'Konten berhasil diperbarui.' });
             broadcast('content_updated', { keys: Object.keys(data) });
         });
@@ -420,20 +538,20 @@ app.post('/api/content', (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ── UPLOAD GAMBAR API ─────────────────────────────────────────────────────────
+// ── UPLOAD GAMBAR API (admin) ─────────────────────────────────────────────────
 // ─────────────────────────────────────────────────────────────────────────────
 
-app.post('/api/upload', upload.single('image'), (req, res) => {
+app.post('/api/upload', security.requireAdminAuth, upload.single('image'), (req, res) => {
     if (!req.file) return res.status(400).json({ error: 'Tidak ada file yang diunggah.' });
     const url = `${req.protocol}://${req.headers.host}/uploads/${req.file.filename}`;
     res.json({ message: 'File berhasil diunggah.', url });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ── STATISTIK API ─────────────────────────────────────────────────────────────
+// ── STATISTIK API (admin) ─────────────────────────────────────────────────────
 // ─────────────────────────────────────────────────────────────────────────────
 
-app.get('/api/stats', (req, res) => {
+app.get('/api/stats', security.requireAdminAuth, (req, res) => {
     const today = new Date().toLocaleDateString('id-ID');
     db.all(`
         SELECT
@@ -479,7 +597,7 @@ app.post('/api/recommendation', (req, res) => {
     db.get(`SELECT * FROM tbl_rekomendasi_rule WHERE bahan_sepatu = ? AND tingkat_noda = ?`, [bahan, noda], (err, row) => {
         if (err || !row) {
             return res.json({
-                layanan_saran: 'Deep Cleaning',
+                layanan_saran: 'DEEPCLEAN',
                 deskripsi: 'Pembersihan menyeluruh untuk semua jenis bahan dan noda.',
                 estimasi_harga: 55000
             });
@@ -489,47 +607,47 @@ app.post('/api/recommendation', (req, res) => {
 });
 
 // GET semua rules (untuk CMS admin)
-app.get('/api/recommendation/rules', (req, res) => {
+app.get('/api/recommendation/rules', security.requireAdminAuth, (req, res) => {
     db.all('SELECT * FROM tbl_rekomendasi_rule ORDER BY bahan_sepatu, tingkat_noda', [], (err, rows) => {
-        if (err) return res.status(500).json({ error: err.message });
+        if (err) return sendServerError(res, 'RULES GET', err);
         res.json(rows);
     });
 });
 
-// POST tambah rule baru
-app.post('/api/recommendation/rules', (req, res) => {
+// POST tambah rule baru (admin)
+app.post('/api/recommendation/rules', security.requireAdminAuth, (req, res) => {
     const { bahan_sepatu, tingkat_noda, layanan_saran, deskripsi, estimasi_harga } = req.body;
     if (!bahan_sepatu || !tingkat_noda || !layanan_saran) {
         return res.status(400).json({ error: 'Bahan, tingkat noda, dan layanan saran wajib diisi.' });
     }
     db.run(`INSERT INTO tbl_rekomendasi_rule (bahan_sepatu, tingkat_noda, layanan_saran, deskripsi, estimasi_harga)
             VALUES (?, ?, ?, ?, ?)`,
-        [bahan_sepatu, tingkat_noda, layanan_saran, deskripsi || '', parseInt(estimasi_harga) || 50000],
+        [bahan_sepatu, tingkat_noda, layanan_saran, deskripsi || '', parseInt(estimasi_harga) || 55000],
         function(err) {
-            if (err) return res.status(500).json({ error: err.message });
+            if (err) return sendServerError(res, 'RULES POST', err);
             res.json({ message: 'Rule ditambahkan.', id: this.lastID });
         }
     );
 });
 
-// PUT update rule
-app.put('/api/recommendation/rules/:id', (req, res) => {
+// PUT update rule (admin)
+app.put('/api/recommendation/rules/:id', security.requireAdminAuth, (req, res) => {
     const { bahan_sepatu, tingkat_noda, layanan_saran, deskripsi, estimasi_harga } = req.body;
     db.run(`UPDATE tbl_rekomendasi_rule SET bahan_sepatu=?, tingkat_noda=?, layanan_saran=?, deskripsi=?, estimasi_harga=?
             WHERE id_rule=?`,
-        [bahan_sepatu, tingkat_noda, layanan_saran, deskripsi, parseInt(estimasi_harga) || 50000, req.params.id],
+        [bahan_sepatu, tingkat_noda, layanan_saran, deskripsi, parseInt(estimasi_harga) || 55000, req.params.id],
         function(err) {
-            if (err) return res.status(500).json({ error: err.message });
+            if (err) return sendServerError(res, 'RULES PUT', err);
             if (this.changes === 0) return res.status(404).json({ error: 'Rule tidak ditemukan.' });
             res.json({ message: 'Rule diperbarui.' });
         }
     );
 });
 
-// DELETE rule
-app.delete('/api/recommendation/rules/:id', (req, res) => {
+// DELETE rule (admin)
+app.delete('/api/recommendation/rules/:id', security.requireAdminAuth, (req, res) => {
     db.run('DELETE FROM tbl_rekomendasi_rule WHERE id_rule = ?', req.params.id, function(err) {
-        if (err) return res.status(500).json({ error: err.message });
+        if (err) return sendServerError(res, 'RULES DELETE', err);
         if (this.changes === 0) return res.status(404).json({ error: 'Rule tidak ditemukan.' });
         res.json({ message: 'Rule dihapus.' });
     });
@@ -632,7 +750,17 @@ app.post('/api/payment/create-token', (req, res) => {
 });
 
 app.post('/api/payment/notification', (req, res) => {
-    const { order_id, transaction_status } = req.body;
+    const { order_id, status_code, gross_amount, signature_key, transaction_status } = req.body;
+
+    // Wajib verifikasi tanda tangan SHA-512 Midtrans (mencegah pemalsuan status lunas)
+    const isValidSig = security.verifyMidtransSignature(
+        { order_id, status_code, gross_amount, signature_key },
+        MIDTRANS_SERVER_KEY
+    );
+    if (!isValidSig) {
+        return res.status(403).json({ error: 'Signature Midtrans tidak valid.' });
+    }
+
     let paymentStatus = 'UNPAID';
 
     if (['settlement', 'capture'].includes(transaction_status)) {
@@ -647,7 +775,7 @@ app.post('/api/payment/notification', (req, res) => {
 
     db.run(`UPDATE orders SET payment_status = ?, status = ? WHERE id = ? OR midtrans_order_id = ?`,
         [paymentStatus, newOrderStatus, order_id, order_id], function(err) {
-            if (err) return res.status(500).json({ error: err.message });
+            if (err) return sendServerError(res, 'PAYMENT NOTIF', err);
             broadcast('order_updated', { id: order_id, payment_status: paymentStatus, status: newOrderStatus });
             res.json({ status: 'success', payment_status: paymentStatus });
         }
@@ -752,19 +880,19 @@ app.get('/api/tnc', (req, res) => {
     });
 });
 
-app.put('/api/tnc', (req, res) => {
+app.put('/api/tnc', security.requireAdminAuth, (req, res) => {
     const { max_hari, denda_per_hari, klausul } = req.body;
     db.get('SELECT id_tnc FROM tbl_tnc LIMIT 1', [], (err, row) => {
         if (row) {
             db.run(`UPDATE tbl_tnc SET max_hari=?, denda_per_hari=?, klausul=?, updated_at=datetime('now','localtime') WHERE id_tnc=?`,
                 [max_hari, denda_per_hari, klausul, row.id_tnc], err2 => {
-                    if (err2) return res.status(500).json({ error: err2.message });
+                    if (err2) return sendServerError(res, 'TNC PUT', err2);
                     res.json({ message: 'TnC berhasil diperbarui.' });
                 });
         } else {
             db.run(`INSERT INTO tbl_tnc (max_hari, denda_per_hari, klausul) VALUES (?,?,?)`,
                 [max_hari, denda_per_hari, klausul], err2 => {
-                    if (err2) return res.status(500).json({ error: err2.message });
+                    if (err2) return sendServerError(res, 'TNC POST', err2);
                     res.json({ message: 'TnC berhasil dibuat.' });
                 });
         }
@@ -776,17 +904,17 @@ app.put('/api/tnc', (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // GET semua riwayat maintenance (untuk admin dashboard)
-app.get('/api/maintenance', (req, res) => {
+app.get('/api/maintenance', security.requireAdminAuth, (req, res) => {
     db.all(`SELECT * FROM tbl_shoe_maintenance ORDER BY created_at DESC`, [], (err, rows) => {
-        if (err) return res.status(500).json({ error: err.message });
+        if (err) return sendServerError(res, 'MAINTENANCE GET', err);
         res.json(rows);
     });
 });
 
-// GET daftar pelanggan yang DUE SOON atau OVERDUE (untuk admin reminder panel)
-app.get('/api/maintenance/due', (req, res) => {
-    db.all(`SELECT * FROM tbl_shoe_maintenance ORDER BY next_reminder_date ASC`, [], (err, rows) => {
-        if (err) return res.status(500).json({ error: err.message });
+// GET daftar pelanggan yang DUE SOON atau OVERDUE dan belum diingatkan (untuk admin reminder panel)
+app.get('/api/maintenance/due', security.requireAdminAuth, (req, res) => {
+    db.all(`SELECT * FROM tbl_shoe_maintenance WHERE is_reminded = 0 ORDER BY id DESC`, [], (err, rows) => {
+        if (err) return sendServerError(res, 'MAINTENANCE DUE', err);
         const today = new Date();
         const enriched = rows.map(r => {
             const nextDate  = parseDateID(r.next_reminder_date);
@@ -796,26 +924,39 @@ app.get('/api/maintenance/due', (req, res) => {
                 days_remaining:  diffDays,
                 status_reminder: diffDays <= 0 ? 'OVERDUE' : diffDays <= 7 ? 'DUE_SOON' : 'ON_TRACK',
             };
-        }).filter(r => r.status_reminder !== 'ON_TRACK'); // hanya yang perlu diingatkan
+        })
+        .filter(r => r.status_reminder !== 'ON_TRACK')
+        .sort((a, b) => a.days_remaining - b.days_remaining);
         res.json(enriched);
     });
 });
 
-// GET riwayat maintenance berdasarkan nomor HP pelanggan
+// GET riwayat maintenance berdasarkan nomor HP pelanggan (exact match setelah normalisasi)
 app.get('/api/maintenance/customer/:phone', (req, res) => {
-    const phone = req.params.phone.replace(/\D/g, '');
-    db.all(`SELECT * FROM tbl_shoe_maintenance WHERE replace(customer_phone,'-','') LIKE ? ORDER BY created_at DESC`,
-        [`%${phone}%`], (err, rows) => {
-            if (err) return res.status(500).json({ error: err.message });
+    const check = validateIndonesianPhone(req.params.phone);
+    if (!check.valid) {
+        return res.status(400).json({ error: 'Masukkan nomor WhatsApp lengkap (10–13 digit) untuk melihat riwayat perawatan.' });
+    }
+    const normalized = check.normalized;
+    const alt62 = '62' + normalized.slice(1);
+    db.all(
+        `SELECT order_id, bahan_sepatu, treatment_done, tanggal_selesai, next_reminder_date, interval_hari
+         FROM tbl_shoe_maintenance
+         WHERE replace(replace(replace(customer_phone,'-',''),' ',''),'+','') IN (?, ?)
+         ORDER BY created_at DESC`,
+        [normalized, alt62],
+        (err, rows) => {
+            if (err) return sendServerError(res, 'MAINTENANCE CUSTOMER', err);
             res.json(rows);
         }
     );
 });
 
-// PUT tandai maintenance sudah diingatkan (is_reminded = 1)
-app.put('/api/maintenance/:id/remind', (req, res) => {
+// PUT tandai maintenance sudah diingatkan (is_reminded = 1, admin)
+app.put('/api/maintenance/:id/remind', security.requireAdminAuth, (req, res) => {
     db.run(`UPDATE tbl_shoe_maintenance SET is_reminded = 1 WHERE id = ?`, [req.params.id], function(err) {
-        if (err) return res.status(500).json({ error: err.message });
+        if (err) return sendServerError(res, 'MAINTENANCE REMIND', err);
+        if (this.changes === 0) return res.status(404).json({ error: 'Data maintenance tidak ditemukan.' });
         res.json({ message: 'Maintenance ditandai sudah diingatkan.' });
     });
 });
@@ -826,8 +967,9 @@ app.use((err, req, res, next) => {
     if (err instanceof multer.MulterError) {
         return res.status(400).json({ error: `Upload error: ${err.message}` });
     }
-    res.status(err.status || 500).json({
-        error: err.message || 'Terjadi kesalahan internal pada server'
+    const status = err.status || 500;
+    res.status(status).json({
+        error: status < 500 ? err.message : 'Terjadi kesalahan internal pada server.'
     });
 });
 
@@ -835,17 +977,21 @@ app.use((err, req, res, next) => {
 // ── START SERVER ──────────────────────────────────────────────────────────────
 // ─────────────────────────────────────────────────────────────────────────────
 
-app.listen(PORT, () => {
-    console.log('=========================================');
-    console.log('   DOSBROS SHOES SERVER AKTIF!');
-    console.log(`   Web   : http://localhost:${PORT}`);
-    console.log(`   Admin : http://localhost:${PORT}/admin.html`);
-    console.log('=========================================');
-}).on('error', err => {
-    if (err.code === 'EADDRINUSE') {
-        console.error(`[ERR] Port ${PORT} sudah digunakan. Tutup proses lain lalu coba lagi.`);
-    } else {
-        console.error('[ERR]', err.message);
-    }
-    process.exit(1);
-});
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log('=========================================');
+        console.log('   DOSBROS SHOES SERVER AKTIF!');
+        console.log(`   Web   : http://localhost:${PORT}`);
+        console.log(`   Admin : http://localhost:${PORT}/admin.html`);
+        console.log('=========================================');
+    }).on('error', err => {
+        if (err.code === 'EADDRINUSE') {
+            console.error(`[ERR] Port ${PORT} sudah digunakan. Tutup proses lain lalu coba lagi.`);
+        } else {
+            console.error('[ERR]', err.message);
+        }
+        process.exit(1);
+    });
+}
+
+module.exports = app;
