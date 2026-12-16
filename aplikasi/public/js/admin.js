@@ -192,7 +192,30 @@ window.switchTab = function(tab) {
     if (tab === 'content')     loadCMSData();
     if (tab === 'rekomendasi') loadRules();
     if (tab === 'stats')       loadStats();
+
+    // Tutup drawer sidebar otomatis saat pindah menu di layar HP
+    closeMobileSidebar();
 };
+
+function openMobileSidebar() {
+    const sidebar  = document.getElementById('adminSidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const btn      = document.getElementById('mobileMenuBtn');
+    if (sidebar)  sidebar.classList.add('open');
+    if (backdrop) backdrop.classList.add('open');
+    if (btn)      btn.setAttribute('aria-expanded', 'true');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeMobileSidebar() {
+    const sidebar  = document.getElementById('adminSidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const btn      = document.getElementById('mobileMenuBtn');
+    if (sidebar)  sidebar.classList.remove('open');
+    if (backdrop) backdrop.classList.remove('open');
+    if (btn)      btn.setAttribute('aria-expanded', 'false');
+    document.body.style.overflow = '';
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ── ORDERS ────────────────────────────────────────────────────────────────────
@@ -1072,6 +1095,17 @@ document.addEventListener('DOMContentLoaded', function() {
             };
             reader.readAsDataURL(this.files[0]);
         });
+    });
+
+    // Mobile Drawer Sidebar handlers
+    const mobileMenuBtn   = document.getElementById('mobileMenuBtn');
+    const closeSidebarBtn = document.getElementById('closeSidebarBtn');
+    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+    if (mobileMenuBtn)   mobileMenuBtn.addEventListener('click', openMobileSidebar);
+    if (closeSidebarBtn) closeSidebarBtn.addEventListener('click', closeMobileSidebar);
+    if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeMobileSidebar();
     });
 
     // Search/Filter pesanan

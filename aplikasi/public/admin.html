@@ -49,9 +49,24 @@
     <!-- ── DASHBOARD SCREEN ─────────────────────────────────────────────── -->
     <div id="dashboardScreen" class="dashboard-container" style="display:none;">
 
-        <!-- SIDEBAR -->
-        <nav class="sidebar">
-            <div class="logo">Dosbros<span>Admin</span></div>
+        <!-- MOBILE TOP BAR (Hanya tampil di layar HP/Tablet <= 900px) -->
+        <header class="mobile-admin-bar">
+            <button id="mobileMenuBtn" class="mobile-menu-btn" type="button" aria-label="Buka menu navigasi" aria-expanded="false">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+            </button>
+            <div class="mobile-brand">Dosbros<span>Admin</span></div>
+            <div class="mobile-status-dot" title="Server Online"></div>
+        </header>
+
+        <!-- BACKDROP DRAWER MOBILE -->
+        <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+        <!-- SIDEBAR (Desktop tetap di kiri, Mobile sebagai Slide-Over Drawer) -->
+        <nav id="adminSidebar" class="sidebar" aria-label="Navigasi Dashboard Admin">
+            <div class="sidebar-top-row">
+                <div class="logo">Dosbros<span>Admin</span></div>
+                <button id="closeSidebarBtn" class="sidebar-close-btn" type="button" aria-label="Tutup menu navigasi">&times;</button>
+            </div>
             <div class="sidebar-user">
                 <div class="avatar" id="sidebarAvatar">A</div>
                 <div class="info">
@@ -458,7 +473,7 @@
 
             <!-- ── TAB: STATISTIK ───────────────────────────────────────── -->
             <div id="tabStats" style="display:none;">
-                <div class="stats-grid" id="statsGrid" style="grid-template-columns:repeat(3,1fr);margin-bottom:24px;">
+                <div class="stats-grid stats-grid-3" id="statsGrid">
                     <div class="stat-box"><p>Total Pesanan</p><h2 id="statTotal">-</h2><span class="trend">Semua Waktu</span></div>
                     <div class="stat-box primary"><p>Pesanan Hari Ini</p><h2 id="statToday">-</h2><span class="trend">Hari Ini</span></div>
                     <div class="stat-box success"><p>Pesanan Selesai</p><h2 id="statDone">-</h2><span class="trend">Selesai</span></div>
